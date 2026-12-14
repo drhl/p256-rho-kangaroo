@@ -1,0 +1,61 @@
+{
+  "schema_version": "secp256r1-blackwell-rho.kangaroo_audit.v1",
+  "captured_utc": "2026-12-14T13:44:01Z",
+  "gpu": {
+    "name": "NVIDIA RTX PRO 6000 Blackwell Max-Q Workstation Edition",
+    "sms": 188,
+    "cc": "12.0",
+    "driver": "610.43.02",
+    "ecc_current": "Enabled",
+    "kernel_regs": 113,
+    "kernel_local_bytes": 0,
+    "mean_power_W": 197.201500,
+    "mean_sm_MHz": 2115.000000,
+    "mean_temp_C": 54.000000,
+    "max_ecc_dbe": 0
+  },
+  "config": {
+    "bits": 64,
+    "trials": 1,
+    "jump_k": 4096,
+    "n_esc": 32,
+    "dp_bits": 11,
+    "grid": 188,
+    "bdim": 512,
+    "k_inv_warps": 4,
+    "batch_M": 4,
+    "walkers": 385024,
+    "mean_jump_s_hex": "0x377fddc17c4a30",
+    "dp_tail_over_sqrtW": 0.183594,
+    "seed": 5778739779176844871
+  },
+  "summary": {
+    "solved": 1,
+    "trials": 1,
+    "mean_c": 1.123077,
+    "median_c": 1.123077,
+    "sd_c": 0.000000,
+    "min_c": 1.123077,
+    "max_c": 1.123077,
+    "sd_over_mean": 0.000000,
+    "rayleigh_sd_over_mean_theory": 0.522723,
+    "ci95_norm_lo": 1.123077,
+    "ci95_norm_hi": 1.123077,
+    "ci95_boot_lo": 1.123077,
+    "ci95_boot_hi": 1.123077,
+    "rayleigh_ks_D": 0.544062,
+    "rayleigh_ks_p_lilliefors": 1.000000,
+    "rayleigh_ks_p_approx": 0.761710,
+    "ks_note": "Descriptive goodness-of-fit check against a mean-matched Rayleigh CDF: rayleigh_ks_p_approx uses the fixed-parameter Kolmogorov survival formula (subject to Lilliefors estimation bias when mean_c is estimated from the sample); rayleigh_ks_p_lilliefors provides a 2000-trial parametric Lilliefors Monte Carlo p-value. Parallel Z/2 Kangaroo over uniform keys d in [0, W) also exhibits scale-mixture dispersion over |k| in [0, W/2] plus finite DP-tail/batch quantization, so empirical sd/mean is expected slightly above pure Rayleigh (0.5227).",
+    "collisions_tame_wild": 1,
+    "collisions_wild_wild_opp_sign": 0,
+    "aggregate_Gops_s": 3.423621,
+    "total_elapsed_s": 1.408912,
+    "total_ops": 4823580672,
+    "total_dps": 2333288,
+    "total_dp_overflows": 0
+  },
+  "trials": [
+    {"trial": 0, "verified": true, "d_hex": "0x6c50dbe955ceca42", "ops": 4823580672, "c": 1.123077, "elapsed_s": 1.408912, "gops_s": 3.423621, "dps": 2333288, "dp_overflows": 0, "kind": "tame_wild"}
+  ]
+}

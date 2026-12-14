@@ -1,0 +1,1425 @@
+{
+  "schema_version": "secp256r1-blackwell-rho.buran_1to1.v3",
+  "status": "OK",
+  "captured_utc": "2026-12-14T14:07:14Z",
+  "upstream_repo": {
+    "url": "https://github.com/aburan28/rho-blackwell",
+    "commit_sha": "8b524a0315711793bfc690611a99e069f11a6a4a",
+    "commit_date": "2026-11-25T11:56:41-08:00",
+    "file_count": 321,
+    "selected_binary": "nist/bench",
+    "selection_reason": "verified nist/bench P-256 rho target (threads=256, W=16, iters=8192, supported_W=[2, 4, 8, 16])",
+    "build_command": [
+      "make",
+      "-B",
+      "bench",
+      "ARCH=sm_120",
+      "NIST_PTX=1"
+    ],
+    "command": [
+      "/tmp/buran_nguyen_1to1/nist/bench",
+      "256",
+      "rho",
+      "16",
+      "8192"
+    ],
+    "upstream_supported_W": [
+      2,
+      4,
+      8,
+      16
+    ],
+    "selected_W": 16,
+    "upstream_round2_w32_present": false,
+    "ptxas_sm_arch": "sm_120",
+    "ptxas_p256_kernels": [
+      {
+        "kernel": "_Z5k_rhoI7EcCurveI9NistFieldI7P256ModE7AMinus3IS3_EELi8EEv7rho_ctxIT_Ei",
+        "arch": "sm_120",
+        "registers": 126,
+        "stack_frame_bytes": 928,
+        "spill_store_bytes": 0,
+        "spill_load_bytes": 0,
+        "barriers": 0,
+        "compile_time_ms": 17115.971
+      },
+      {
+        "kernel": "_Z5k_rhoI7EcCurveI9NistFieldI7P256ModE7AMinus3IS3_EELi16EEv7rho_ctxIT_Ei",
+        "arch": "sm_120",
+        "registers": 118,
+        "stack_frame_bytes": 1760,
+        "spill_store_bytes": 0,
+        "spill_load_bytes": 0,
+        "barriers": 0,
+        "compile_time_ms": 17147.264
+      },
+      {
+        "kernel": "_Z5k_rhoI7EcCurveI9NistFieldI7P256ModE7AMinus3IS3_EELi4EEv7rho_ctxIT_Ei",
+        "arch": "sm_120",
+        "registers": 126,
+        "stack_frame_bytes": 768,
+        "spill_store_bytes": 0,
+        "spill_load_bytes": 0,
+        "barriers": 0,
+        "compile_time_ms": 16043.933
+      },
+      {
+        "kernel": "_Z5k_rhoI7EcCurveI9NistFieldI7P256ModE7AMinus3IS3_EELi2EEv7rho_ctxIT_Ei",
+        "arch": "sm_120",
+        "registers": 152,
+        "stack_frame_bytes": 688,
+        "spill_store_bytes": 0,
+        "spill_load_bytes": 0,
+        "barriers": 0,
+        "compile_time_ms": 15666.642
+      },
+      {
+        "kernel": "_Z10k_rho_seedI7EcCurveI9NistFieldI7P256ModE7AMinus3IS3_EEEv7rho_ctxIT_E",
+        "arch": "sm_120",
+        "registers": 76,
+        "stack_frame_bytes": 608,
+        "spill_store_bytes": 0,
+        "spill_load_bytes": 0,
+        "barriers": 0,
+        "compile_time_ms": 2796.978
+      },
+      {
+        "kernel": "_Z6k_maddI12SolinasFieldI10P256SolModEEvP4njacIT_EPKS5_PK4naffIS4_Eii",
+        "arch": "sm_120",
+        "registers": 180,
+        "stack_frame_bytes": 0,
+        "spill_store_bytes": 0,
+        "spill_load_bytes": 0,
+        "barriers": 0,
+        "compile_time_ms": 151.988
+      },
+      {
+        "kernel": "_Z5k_dblI12SolinasFieldI10P256SolModEEvP4njacIT_EPKS5_ii",
+        "arch": "sm_120",
+        "registers": 138,
+        "stack_frame_bytes": 0,
+        "spill_store_bytes": 0,
+        "spill_load_bytes": 0,
+        "barriers": 0,
+        "compile_time_ms": 108.21
+      },
+      {
+        "kernel": "_Z5k_sqrI12SolinasFieldI10P256SolModEEvPNT_3eltEPKS4_ii",
+        "arch": "sm_120",
+        "registers": 42,
+        "stack_frame_bytes": 0,
+        "spill_store_bytes": 0,
+        "spill_load_bytes": 0,
+        "barriers": 0,
+        "compile_time_ms": 7.72
+      },
+      {
+        "kernel": "_Z5k_mulI12SolinasFieldI10P256SolModELi2EEvPNT_3eltEPKS4_ii",
+        "arch": "sm_120",
+        "registers": 78,
+        "stack_frame_bytes": 0,
+        "spill_store_bytes": 0,
+        "spill_load_bytes": 0,
+        "barriers": 0,
+        "compile_time_ms": 17.776
+      },
+      {
+        "kernel": "_Z5k_mulI12SolinasFieldI10P256SolModELi1EEvPNT_3eltEPKS4_ii",
+        "arch": "sm_120",
+        "registers": 50,
+        "stack_frame_bytes": 0,
+        "spill_store_bytes": 0,
+        "spill_load_bytes": 0,
+        "barriers": 0,
+        "compile_time_ms": 7.899
+      },
+      {
+        "kernel": "_Z6k_maddI9NistFieldI7P256ModEEvP4njacIT_EPKS5_PK4naffIS4_Eii",
+        "arch": "sm_120",
+        "registers": 190,
+        "stack_frame_bytes": 0,
+        "spill_store_bytes": 0,
+        "spill_load_bytes": 0,
+        "barriers": 0,
+        "compile_time_ms": 170.796
+      },
+      {
+        "kernel": "_Z5k_dblI9NistFieldI7P256ModEEvP4njacIT_EPKS5_ii",
+        "arch": "sm_120",
+        "registers": 128,
+        "stack_frame_bytes": 0,
+        "spill_store_bytes": 0,
+        "spill_load_bytes": 0,
+        "barriers": 0,
+        "compile_time_ms": 122.183
+      },
+      {
+        "kernel": "_Z5k_sqrI9NistFieldI7P256ModEEvPNT_3eltEPKS4_ii",
+        "arch": "sm_120",
+        "registers": 38,
+        "stack_frame_bytes": 0,
+        "spill_store_bytes": 0,
+        "spill_load_bytes": 0,
+        "barriers": 0,
+        "compile_time_ms": 24.614
+      },
+      {
+        "kernel": "_Z5k_mulI9NistFieldI7P256ModELi2EEvPNT_3eltEPKS4_ii",
+        "arch": "sm_120",
+        "registers": 68,
+        "stack_frame_bytes": 0,
+        "spill_store_bytes": 0,
+        "spill_load_bytes": 0,
+        "barriers": 0,
+        "compile_time_ms": 20.062
+      },
+      {
+        "kernel": "_Z5k_mulI9NistFieldI7P256ModELi1EEvPNT_3eltEPKS4_ii",
+        "arch": "sm_120",
+        "registers": 48,
+        "stack_frame_bytes": 0,
+        "spill_store_bytes": 0,
+        "spill_load_bytes": 0,
+        "barriers": 0,
+        "compile_time_ms": 9.558
+      }
+    ]
+  },
+  "gpu": {
+    "index": 0,
+    "cuda_device_order": "PCI_BUS_ID",
+    "name": "NVIDIA RTX PRO 6000 Blackwell Max-Q Workstation Edition",
+    "cc": "12.0",
+    "driver": "610.43.02",
+    "ecc_current": "Enabled"
+  },
+  "measurement": {
+    "warmup_target_s": 30.0,
+    "warmup_elapsed_s": 78.297,
+    "target_duration_s": 60.0,
+    "elapsed_s": 149.988,
+    "k_rho_kernel_s": 85.318,
+    "nvml_steady_window_s": [
+      81.67,
+      149.425
+    ],
+    "nvml_steady_sample_count": 66,
+    "early_stopped_before_p384": true,
+    "invocations": 1,
+    "exit_code": 0,
+    "walks": 12320768,
+    "threads_per_block": 256,
+    "blocks": 3008,
+    "W": 16,
+    "iters": 8192,
+    "observed_dps": 6094,
+    "expected_dps": 6016.0,
+    "dp_bits": 24,
+    "parsed_steady_Gops_s_reports": [
+      1.183
+    ],
+    "parsed_all_filtered_Gops_s_samples": [
+      1.183
+    ],
+    "mean_Gops_s": 1.183,
+    "steady_mean_power_W": 299.937,
+    "steady_max_power_W": 300.03,
+    "steady_mean_sm_MHz": 1580.1,
+    "steady_mean_temp_C": 85.44,
+    "steady_Mops_per_W": 3.9442,
+    "max_ecc_dbe": 0,
+    "nvml_1hz": [
+      {
+        "t_s": 0.0,
+        "power_W": 224.3,
+        "sm_MHz": 2325,
+        "temp_C": 73,
+        "gpu_util": 66,
+        "ecc_dbe": 0
+      },
+      {
+        "t_s": 1.024,
+        "power_W": 82.56,
+        "sm_MHz": 2325,
+        "temp_C": 71,
+        "gpu_util": 0,
+        "ecc_dbe": 0
+      },
+      {
+        "t_s": 2.043,
+        "power_W": 184.63,
+        "sm_MHz": 1950,
+        "temp_C": 77,
+        "gpu_util": 100,
+        "ecc_dbe": 0
+      },
+      {
+        "t_s": 3.064,
+        "power_W": 299.99,
+        "sm_MHz": 1897,
+        "temp_C": 78,
+        "gpu_util": 100,
+        "ecc_dbe": 0
+      },
+      {
+        "t_s": 4.085,
+        "power_W": 300.01,
+        "sm_MHz": 1882,
+        "temp_C": 78,
+        "gpu_util": 100,
+        "ecc_dbe": 0
+      },
+      {
+        "t_s": 5.123,
+        "power_W": 299.98,
+        "sm_MHz": 1882,
+        "temp_C": 79,
+        "gpu_util": 100,
+        "ecc_dbe": 0
+      },
+      {
+        "t_s": 6.146,
+        "power_W": 299.99,
+        "sm_MHz": 1890,
+        "temp_C": 79,
+        "gpu_util": 100,
+        "ecc_dbe": 0
+      },
+      {
+        "t_s": 7.165,
+        "power_W": 299.97,
+        "sm_MHz": 1882,
+        "temp_C": 79,
+        "gpu_util": 100,
+        "ecc_dbe": 0
+      },
+      {
+        "t_s": 8.187,
+        "power_W": 300.02,
+        "sm_MHz": 1882,
+        "temp_C": 80,
+        "gpu_util": 100,
+        "ecc_dbe": 0
+      },
+      {
+        "t_s": 9.209,
+        "power_W": 299.99,
+        "sm_MHz": 1867,
+        "temp_C": 80,
+        "gpu_util": 100,
+        "ecc_dbe": 0
+      },
+      {
+        "t_s": 10.233,
+        "power_W": 300.0,
+        "sm_MHz": 1860,
+        "temp_C": 80,
+        "gpu_util": 100,
+        "ecc_dbe": 0
+      },
+      {
+        "t_s": 11.253,
+        "power_W": 299.99,
+        "sm_MHz": 1867,
+        "temp_C": 80,
+        "gpu_util": 100,
+        "ecc_dbe": 0
+      },
+      {
+        "t_s": 12.276,
+        "power_W": 300.01,
+        "sm_MHz": 1875,
+        "temp_C": 81,
+        "gpu_util": 100,
+        "ecc_dbe": 0
+      },
+      {
+        "t_s": 13.298,
+        "power_W": 299.96,
+        "sm_MHz": 1860,
+        "temp_C": 81,
+        "gpu_util": 100,
+        "ecc_dbe": 0
+      },
+      {
+        "t_s": 14.319,
+        "power_W": 299.98,
+        "sm_MHz": 1860,
+        "temp_C": 81,
+        "gpu_util": 100,
+        "ecc_dbe": 0
+      },
+      {
+        "t_s": 15.341,
+        "power_W": 299.99,
+        "sm_MHz": 1875,
+        "temp_C": 81,
+        "gpu_util": 100,
+        "ecc_dbe": 0
+      },
+      {
+        "t_s": 16.363,
+        "power_W": 299.98,
+        "sm_MHz": 1852,
+        "temp_C": 81,
+        "gpu_util": 100,
+        "ecc_dbe": 0
+      },
+      {
+        "t_s": 17.385,
+        "power_W": 300.04,
+        "sm_MHz": 1852,
+        "temp_C": 81,
+        "gpu_util": 100,
+        "ecc_dbe": 0
+      },
+      {
+        "t_s": 18.408,
+        "power_W": 299.97,
+        "sm_MHz": 1852,
+        "temp_C": 81,
+        "gpu_util": 100,
+        "ecc_dbe": 0
+      },
+      {
+        "t_s": 19.431,
+        "power_W": 299.99,
+        "sm_MHz": 1860,
+        "temp_C": 82,
+        "gpu_util": 100,
+        "ecc_dbe": 0
+      },
+      {
+        "t_s": 20.453,
+        "power_W": 299.99,
+        "sm_MHz": 1837,
+        "temp_C": 82,
+        "gpu_util": 100,
+        "ecc_dbe": 0
+      },
+      {
+        "t_s": 21.473,
+        "power_W": 300.02,
+        "sm_MHz": 1837,
+        "temp_C": 82,
+        "gpu_util": 100,
+        "ecc_dbe": 0
+      },
+      {
+        "t_s": 22.495,
+        "power_W": 299.97,
+        "sm_MHz": 1837,
+        "temp_C": 82,
+        "gpu_util": 100,
+        "ecc_dbe": 0
+      },
+      {
+        "t_s": 23.516,
+        "power_W": 299.98,
+        "sm_MHz": 1852,
+        "temp_C": 82,
+        "gpu_util": 100,
+        "ecc_dbe": 0
+      },
+      {
+        "t_s": 24.544,
+        "power_W": 299.98,
+        "sm_MHz": 1837,
+        "temp_C": 82,
+        "gpu_util": 100,
+        "ecc_dbe": 0
+      },
+      {
+        "t_s": 25.565,
+        "power_W": 300.02,
+        "sm_MHz": 1830,
+        "temp_C": 82,
+        "gpu_util": 100,
+        "ecc_dbe": 0
+      },
+      {
+        "t_s": 26.606,
+        "power_W": 299.98,
+        "sm_MHz": 1837,
+        "temp_C": 83,
+        "gpu_util": 100,
+        "ecc_dbe": 0
+      },
+      {
+        "t_s": 27.626,
+        "power_W": 300.0,
+        "sm_MHz": 1830,
+        "temp_C": 83,
+        "gpu_util": 100,
+        "ecc_dbe": 0
+      },
+      {
+        "t_s": 28.656,
+        "power_W": 299.99,
+        "sm_MHz": 1830,
+        "temp_C": 83,
+        "gpu_util": 100,
+        "ecc_dbe": 0
+      },
+      {
+        "t_s": 29.677,
+        "power_W": 300.01,
+        "sm_MHz": 1830,
+        "temp_C": 83,
+        "gpu_util": 100,
+        "ecc_dbe": 0
+      },
+      {
+        "t_s": 30.702,
+        "power_W": 299.99,
+        "sm_MHz": 1830,
+        "temp_C": 83,
+        "gpu_util": 100,
+        "ecc_dbe": 0
+      },
+      {
+        "t_s": 31.724,
+        "power_W": 299.99,
+        "sm_MHz": 1830,
+        "temp_C": 83,
+        "gpu_util": 100,
+        "ecc_dbe": 0
+      },
+      {
+        "t_s": 32.773,
+        "power_W": 299.98,
+        "sm_MHz": 1830,
+        "temp_C": 83,
+        "gpu_util": 100,
+        "ecc_dbe": 0
+      },
+      {
+        "t_s": 33.8,
+        "power_W": 299.98,
+        "sm_MHz": 1830,
+        "temp_C": 83,
+        "gpu_util": 100,
+        "ecc_dbe": 0
+      },
+      {
+        "t_s": 34.818,
+        "power_W": 299.98,
+        "sm_MHz": 1830,
+        "temp_C": 83,
+        "gpu_util": 100,
+        "ecc_dbe": 0
+      },
+      {
+        "t_s": 35.84,
+        "power_W": 300.02,
+        "sm_MHz": 1830,
+        "temp_C": 84,
+        "gpu_util": 100,
+        "ecc_dbe": 0
+      },
+      {
+        "t_s": 36.86,
+        "power_W": 300.01,
+        "sm_MHz": 1822,
+        "temp_C": 84,
+        "gpu_util": 100,
+        "ecc_dbe": 0
+      },
+      {
+        "t_s": 37.881,
+        "power_W": 299.99,
+        "sm_MHz": 1822,
+        "temp_C": 84,
+        "gpu_util": 100,
+        "ecc_dbe": 0
+      },
+      {
+        "t_s": 38.899,
+        "power_W": 300.01,
+        "sm_MHz": 1822,
+        "temp_C": 84,
+        "gpu_util": 100,
+        "ecc_dbe": 0
+      },
+      {
+        "t_s": 39.92,
+        "power_W": 299.98,
+        "sm_MHz": 1822,
+        "temp_C": 84,
+        "gpu_util": 100,
+        "ecc_dbe": 0
+      },
+      {
+        "t_s": 40.938,
+        "power_W": 300.0,
+        "sm_MHz": 1822,
+        "temp_C": 84,
+        "gpu_util": 100,
+        "ecc_dbe": 0
+      },
+      {
+        "t_s": 41.96,
+        "power_W": 299.98,
+        "sm_MHz": 1822,
+        "temp_C": 84,
+        "gpu_util": 100,
+        "ecc_dbe": 0
+      },
+      {
+        "t_s": 42.977,
+        "power_W": 299.99,
+        "sm_MHz": 1830,
+        "temp_C": 84,
+        "gpu_util": 100,
+        "ecc_dbe": 0
+      },
+      {
+        "t_s": 43.996,
+        "power_W": 299.98,
+        "sm_MHz": 1822,
+        "temp_C": 84,
+        "gpu_util": 100,
+        "ecc_dbe": 0
+      },
+      {
+        "t_s": 45.016,
+        "power_W": 300.02,
+        "sm_MHz": 1822,
+        "temp_C": 84,
+        "gpu_util": 100,
+        "ecc_dbe": 0
+      },
+      {
+        "t_s": 46.037,
+        "power_W": 299.99,
+        "sm_MHz": 1822,
+        "temp_C": 84,
+        "gpu_util": 100,
+        "ecc_dbe": 0
+      },
+      {
+        "t_s": 47.059,
+        "power_W": 299.98,
+        "sm_MHz": 1822,
+        "temp_C": 85,
+        "gpu_util": 100,
+        "ecc_dbe": 0
+      },
+      {
+        "t_s": 48.081,
+        "power_W": 300.01,
+        "sm_MHz": 1822,
+        "temp_C": 85,
+        "gpu_util": 100,
+        "ecc_dbe": 0
+      },
+      {
+        "t_s": 49.104,
+        "power_W": 299.98,
+        "sm_MHz": 1815,
+        "temp_C": 85,
+        "gpu_util": 100,
+        "ecc_dbe": 0
+      },
+      {
+        "t_s": 50.127,
+        "power_W": 300.01,
+        "sm_MHz": 1822,
+        "temp_C": 85,
+        "gpu_util": 100,
+        "ecc_dbe": 0
+      },
+      {
+        "t_s": 51.149,
+        "power_W": 299.97,
+        "sm_MHz": 1822,
+        "temp_C": 85,
+        "gpu_util": 100,
+        "ecc_dbe": 0
+      },
+      {
+        "t_s": 52.168,
+        "power_W": 299.99,
+        "sm_MHz": 1815,
+        "temp_C": 85,
+        "gpu_util": 100,
+        "ecc_dbe": 0
+      },
+      {
+        "t_s": 53.189,
+        "power_W": 300.02,
+        "sm_MHz": 1815,
+        "temp_C": 85,
+        "gpu_util": 100,
+        "ecc_dbe": 0
+      },
+      {
+        "t_s": 54.207,
+        "power_W": 300.0,
+        "sm_MHz": 1822,
+        "temp_C": 85,
+        "gpu_util": 100,
+        "ecc_dbe": 0
+      },
+      {
+        "t_s": 55.23,
+        "power_W": 300.0,
+        "sm_MHz": 1822,
+        "temp_C": 85,
+        "gpu_util": 100,
+        "ecc_dbe": 0
+      },
+      {
+        "t_s": 56.252,
+        "power_W": 300.01,
+        "sm_MHz": 1815,
+        "temp_C": 85,
+        "gpu_util": 100,
+        "ecc_dbe": 0
+      },
+      {
+        "t_s": 57.273,
+        "power_W": 299.98,
+        "sm_MHz": 1815,
+        "temp_C": 85,
+        "gpu_util": 100,
+        "ecc_dbe": 0
+      },
+      {
+        "t_s": 58.294,
+        "power_W": 299.97,
+        "sm_MHz": 1815,
+        "temp_C": 85,
+        "gpu_util": 100,
+        "ecc_dbe": 0
+      },
+      {
+        "t_s": 59.326,
+        "power_W": 300.02,
+        "sm_MHz": 1815,
+        "temp_C": 86,
+        "gpu_util": 100,
+        "ecc_dbe": 0
+      },
+      {
+        "t_s": 60.35,
+        "power_W": 300.0,
+        "sm_MHz": 1830,
+        "temp_C": 86,
+        "gpu_util": 100,
+        "ecc_dbe": 0
+      },
+      {
+        "t_s": 61.374,
+        "power_W": 299.96,
+        "sm_MHz": 1950,
+        "temp_C": 86,
+        "gpu_util": 100,
+        "ecc_dbe": 0
+      },
+      {
+        "t_s": 62.393,
+        "power_W": 299.98,
+        "sm_MHz": 2077,
+        "temp_C": 86,
+        "gpu_util": 100,
+        "ecc_dbe": 0
+      },
+      {
+        "t_s": 63.413,
+        "power_W": 298.32,
+        "sm_MHz": 2302,
+        "temp_C": 86,
+        "gpu_util": 100,
+        "ecc_dbe": 0
+      },
+      {
+        "t_s": 64.431,
+        "power_W": 200.53,
+        "sm_MHz": 2325,
+        "temp_C": 81,
+        "gpu_util": 100,
+        "ecc_dbe": 0
+      },
+      {
+        "t_s": 65.449,
+        "power_W": 280.61,
+        "sm_MHz": 1552,
+        "temp_C": 83,
+        "gpu_util": 100,
+        "ecc_dbe": 0
+      },
+      {
+        "t_s": 66.477,
+        "power_W": 299.97,
+        "sm_MHz": 1560,
+        "temp_C": 83,
+        "gpu_util": 100,
+        "ecc_dbe": 0
+      },
+      {
+        "t_s": 67.504,
+        "power_W": 299.99,
+        "sm_MHz": 1552,
+        "temp_C": 83,
+        "gpu_util": 100,
+        "ecc_dbe": 0
+      },
+      {
+        "t_s": 68.529,
+        "power_W": 300.0,
+        "sm_MHz": 1552,
+        "temp_C": 83,
+        "gpu_util": 100,
+        "ecc_dbe": 0
+      },
+      {
+        "t_s": 69.556,
+        "power_W": 299.98,
+        "sm_MHz": 1552,
+        "temp_C": 83,
+        "gpu_util": 100,
+        "ecc_dbe": 0
+      },
+      {
+        "t_s": 70.583,
+        "power_W": 300.01,
+        "sm_MHz": 1560,
+        "temp_C": 83,
+        "gpu_util": 100,
+        "ecc_dbe": 0
+      },
+      {
+        "t_s": 71.609,
+        "power_W": 299.97,
+        "sm_MHz": 1552,
+        "temp_C": 83,
+        "gpu_util": 100,
+        "ecc_dbe": 0
+      },
+      {
+        "t_s": 72.635,
+        "power_W": 299.99,
+        "sm_MHz": 1560,
+        "temp_C": 83,
+        "gpu_util": 100,
+        "ecc_dbe": 0
+      },
+      {
+        "t_s": 73.661,
+        "power_W": 300.0,
+        "sm_MHz": 1575,
+        "temp_C": 84,
+        "gpu_util": 100,
+        "ecc_dbe": 0
+      },
+      {
+        "t_s": 74.689,
+        "power_W": 299.99,
+        "sm_MHz": 1620,
+        "temp_C": 84,
+        "gpu_util": 100,
+        "ecc_dbe": 0
+      },
+      {
+        "t_s": 75.716,
+        "power_W": 299.98,
+        "sm_MHz": 1642,
+        "temp_C": 84,
+        "gpu_util": 100,
+        "ecc_dbe": 0
+      },
+      {
+        "t_s": 76.743,
+        "power_W": 300.01,
+        "sm_MHz": 1552,
+        "temp_C": 84,
+        "gpu_util": 100,
+        "ecc_dbe": 0
+      },
+      {
+        "t_s": 77.769,
+        "power_W": 299.99,
+        "sm_MHz": 1552,
+        "temp_C": 84,
+        "gpu_util": 100,
+        "ecc_dbe": 0
+      },
+      {
+        "t_s": 78.797,
+        "power_W": 299.99,
+        "sm_MHz": 1552,
+        "temp_C": 84,
+        "gpu_util": 100,
+        "ecc_dbe": 0
+      },
+      {
+        "t_s": 79.824,
+        "power_W": 299.98,
+        "sm_MHz": 1552,
+        "temp_C": 84,
+        "gpu_util": 100,
+        "ecc_dbe": 0
+      },
+      {
+        "t_s": 80.85,
+        "power_W": 300.01,
+        "sm_MHz": 1552,
+        "temp_C": 84,
+        "gpu_util": 100,
+        "ecc_dbe": 0
+      },
+      {
+        "t_s": 81.878,
+        "power_W": 299.98,
+        "sm_MHz": 1552,
+        "temp_C": 84,
+        "gpu_util": 100,
+        "ecc_dbe": 0
+      },
+      {
+        "t_s": 82.908,
+        "power_W": 300.01,
+        "sm_MHz": 1560,
+        "temp_C": 84,
+        "gpu_util": 100,
+        "ecc_dbe": 0
+      },
+      {
+        "t_s": 83.95,
+        "power_W": 299.98,
+        "sm_MHz": 1590,
+        "temp_C": 84,
+        "gpu_util": 100,
+        "ecc_dbe": 0
+      },
+      {
+        "t_s": 84.979,
+        "power_W": 300.01,
+        "sm_MHz": 1582,
+        "temp_C": 84,
+        "gpu_util": 100,
+        "ecc_dbe": 0
+      },
+      {
+        "t_s": 86.009,
+        "power_W": 300.0,
+        "sm_MHz": 1590,
+        "temp_C": 84,
+        "gpu_util": 100,
+        "ecc_dbe": 0
+      },
+      {
+        "t_s": 87.036,
+        "power_W": 300.0,
+        "sm_MHz": 1590,
+        "temp_C": 84,
+        "gpu_util": 100,
+        "ecc_dbe": 0
+      },
+      {
+        "t_s": 88.061,
+        "power_W": 299.97,
+        "sm_MHz": 1552,
+        "temp_C": 84,
+        "gpu_util": 100,
+        "ecc_dbe": 0
+      },
+      {
+        "t_s": 89.087,
+        "power_W": 300.02,
+        "sm_MHz": 1545,
+        "temp_C": 84,
+        "gpu_util": 100,
+        "ecc_dbe": 0
+      },
+      {
+        "t_s": 90.113,
+        "power_W": 299.99,
+        "sm_MHz": 1552,
+        "temp_C": 84,
+        "gpu_util": 100,
+        "ecc_dbe": 0
+      },
+      {
+        "t_s": 91.141,
+        "power_W": 300.0,
+        "sm_MHz": 1552,
+        "temp_C": 84,
+        "gpu_util": 100,
+        "ecc_dbe": 0
+      },
+      {
+        "t_s": 92.169,
+        "power_W": 300.01,
+        "sm_MHz": 1560,
+        "temp_C": 84,
+        "gpu_util": 100,
+        "ecc_dbe": 0
+      },
+      {
+        "t_s": 93.197,
+        "power_W": 299.99,
+        "sm_MHz": 1552,
+        "temp_C": 84,
+        "gpu_util": 100,
+        "ecc_dbe": 0
+      },
+      {
+        "t_s": 94.223,
+        "power_W": 299.98,
+        "sm_MHz": 1582,
+        "temp_C": 84,
+        "gpu_util": 100,
+        "ecc_dbe": 0
+      },
+      {
+        "t_s": 95.25,
+        "power_W": 300.01,
+        "sm_MHz": 1582,
+        "temp_C": 84,
+        "gpu_util": 100,
+        "ecc_dbe": 0
+      },
+      {
+        "t_s": 96.277,
+        "power_W": 300.01,
+        "sm_MHz": 1560,
+        "temp_C": 85,
+        "gpu_util": 100,
+        "ecc_dbe": 0
+      },
+      {
+        "t_s": 97.304,
+        "power_W": 300.0,
+        "sm_MHz": 1590,
+        "temp_C": 85,
+        "gpu_util": 100,
+        "ecc_dbe": 0
+      },
+      {
+        "t_s": 98.33,
+        "power_W": 299.98,
+        "sm_MHz": 1575,
+        "temp_C": 85,
+        "gpu_util": 100,
+        "ecc_dbe": 0
+      },
+      {
+        "t_s": 99.358,
+        "power_W": 299.98,
+        "sm_MHz": 1545,
+        "temp_C": 85,
+        "gpu_util": 100,
+        "ecc_dbe": 0
+      },
+      {
+        "t_s": 100.386,
+        "power_W": 300.0,
+        "sm_MHz": 1552,
+        "temp_C": 85,
+        "gpu_util": 100,
+        "ecc_dbe": 0
+      },
+      {
+        "t_s": 101.412,
+        "power_W": 300.0,
+        "sm_MHz": 1545,
+        "temp_C": 85,
+        "gpu_util": 100,
+        "ecc_dbe": 0
+      },
+      {
+        "t_s": 102.441,
+        "power_W": 299.99,
+        "sm_MHz": 1545,
+        "temp_C": 85,
+        "gpu_util": 100,
+        "ecc_dbe": 0
+      },
+      {
+        "t_s": 103.467,
+        "power_W": 299.96,
+        "sm_MHz": 1552,
+        "temp_C": 85,
+        "gpu_util": 100,
+        "ecc_dbe": 0
+      },
+      {
+        "t_s": 104.495,
+        "power_W": 300.0,
+        "sm_MHz": 1582,
+        "temp_C": 85,
+        "gpu_util": 100,
+        "ecc_dbe": 0
+      },
+      {
+        "t_s": 105.523,
+        "power_W": 300.0,
+        "sm_MHz": 1582,
+        "temp_C": 85,
+        "gpu_util": 100,
+        "ecc_dbe": 0
+      },
+      {
+        "t_s": 106.552,
+        "power_W": 300.0,
+        "sm_MHz": 1552,
+        "temp_C": 85,
+        "gpu_util": 100,
+        "ecc_dbe": 0
+      },
+      {
+        "t_s": 107.58,
+        "power_W": 300.01,
+        "sm_MHz": 1560,
+        "temp_C": 85,
+        "gpu_util": 100,
+        "ecc_dbe": 0
+      },
+      {
+        "t_s": 108.609,
+        "power_W": 299.97,
+        "sm_MHz": 1575,
+        "temp_C": 85,
+        "gpu_util": 100,
+        "ecc_dbe": 0
+      },
+      {
+        "t_s": 109.654,
+        "power_W": 300.02,
+        "sm_MHz": 1567,
+        "temp_C": 85,
+        "gpu_util": 100,
+        "ecc_dbe": 0
+      },
+      {
+        "t_s": 110.682,
+        "power_W": 299.99,
+        "sm_MHz": 1552,
+        "temp_C": 85,
+        "gpu_util": 100,
+        "ecc_dbe": 0
+      },
+      {
+        "t_s": 111.709,
+        "power_W": 299.98,
+        "sm_MHz": 1560,
+        "temp_C": 85,
+        "gpu_util": 100,
+        "ecc_dbe": 0
+      },
+      {
+        "t_s": 112.736,
+        "power_W": 300.0,
+        "sm_MHz": 1552,
+        "temp_C": 85,
+        "gpu_util": 100,
+        "ecc_dbe": 0
+      },
+      {
+        "t_s": 113.765,
+        "power_W": 299.99,
+        "sm_MHz": 1552,
+        "temp_C": 85,
+        "gpu_util": 100,
+        "ecc_dbe": 0
+      },
+      {
+        "t_s": 114.793,
+        "power_W": 299.97,
+        "sm_MHz": 1575,
+        "temp_C": 85,
+        "gpu_util": 100,
+        "ecc_dbe": 0
+      },
+      {
+        "t_s": 115.819,
+        "power_W": 300.0,
+        "sm_MHz": 1590,
+        "temp_C": 86,
+        "gpu_util": 100,
+        "ecc_dbe": 0
+      },
+      {
+        "t_s": 116.845,
+        "power_W": 299.99,
+        "sm_MHz": 1560,
+        "temp_C": 86,
+        "gpu_util": 100,
+        "ecc_dbe": 0
+      },
+      {
+        "t_s": 117.872,
+        "power_W": 299.98,
+        "sm_MHz": 1552,
+        "temp_C": 86,
+        "gpu_util": 100,
+        "ecc_dbe": 0
+      },
+      {
+        "t_s": 118.899,
+        "power_W": 300.02,
+        "sm_MHz": 1567,
+        "temp_C": 86,
+        "gpu_util": 100,
+        "ecc_dbe": 0
+      },
+      {
+        "t_s": 119.926,
+        "power_W": 300.02,
+        "sm_MHz": 1567,
+        "temp_C": 86,
+        "gpu_util": 100,
+        "ecc_dbe": 0
+      },
+      {
+        "t_s": 120.952,
+        "power_W": 299.98,
+        "sm_MHz": 1552,
+        "temp_C": 86,
+        "gpu_util": 100,
+        "ecc_dbe": 0
+      },
+      {
+        "t_s": 121.976,
+        "power_W": 299.99,
+        "sm_MHz": 1545,
+        "temp_C": 86,
+        "gpu_util": 100,
+        "ecc_dbe": 0
+      },
+      {
+        "t_s": 123.002,
+        "power_W": 300.01,
+        "sm_MHz": 1537,
+        "temp_C": 86,
+        "gpu_util": 100,
+        "ecc_dbe": 0
+      },
+      {
+        "t_s": 124.032,
+        "power_W": 300.03,
+        "sm_MHz": 1537,
+        "temp_C": 86,
+        "gpu_util": 100,
+        "ecc_dbe": 0
+      },
+      {
+        "t_s": 125.059,
+        "power_W": 299.98,
+        "sm_MHz": 1575,
+        "temp_C": 86,
+        "gpu_util": 100,
+        "ecc_dbe": 0
+      },
+      {
+        "t_s": 126.086,
+        "power_W": 300.01,
+        "sm_MHz": 1582,
+        "temp_C": 86,
+        "gpu_util": 100,
+        "ecc_dbe": 0
+      },
+      {
+        "t_s": 127.112,
+        "power_W": 299.98,
+        "sm_MHz": 1552,
+        "temp_C": 86,
+        "gpu_util": 100,
+        "ecc_dbe": 0
+      },
+      {
+        "t_s": 128.141,
+        "power_W": 299.99,
+        "sm_MHz": 1545,
+        "temp_C": 86,
+        "gpu_util": 100,
+        "ecc_dbe": 0
+      },
+      {
+        "t_s": 129.166,
+        "power_W": 299.99,
+        "sm_MHz": 1560,
+        "temp_C": 86,
+        "gpu_util": 100,
+        "ecc_dbe": 0
+      },
+      {
+        "t_s": 130.193,
+        "power_W": 299.98,
+        "sm_MHz": 1575,
+        "temp_C": 86,
+        "gpu_util": 100,
+        "ecc_dbe": 0
+      },
+      {
+        "t_s": 131.22,
+        "power_W": 300.02,
+        "sm_MHz": 1552,
+        "temp_C": 86,
+        "gpu_util": 100,
+        "ecc_dbe": 0
+      },
+      {
+        "t_s": 132.251,
+        "power_W": 299.99,
+        "sm_MHz": 1545,
+        "temp_C": 86,
+        "gpu_util": 100,
+        "ecc_dbe": 0
+      },
+      {
+        "t_s": 133.283,
+        "power_W": 300.01,
+        "sm_MHz": 1537,
+        "temp_C": 86,
+        "gpu_util": 100,
+        "ecc_dbe": 0
+      },
+      {
+        "t_s": 134.33,
+        "power_W": 300.0,
+        "sm_MHz": 1545,
+        "temp_C": 86,
+        "gpu_util": 100,
+        "ecc_dbe": 0
+      },
+      {
+        "t_s": 135.357,
+        "power_W": 299.98,
+        "sm_MHz": 1560,
+        "temp_C": 86,
+        "gpu_util": 100,
+        "ecc_dbe": 0
+      },
+      {
+        "t_s": 136.386,
+        "power_W": 300.01,
+        "sm_MHz": 1567,
+        "temp_C": 86,
+        "gpu_util": 100,
+        "ecc_dbe": 0
+      },
+      {
+        "t_s": 137.412,
+        "power_W": 299.99,
+        "sm_MHz": 1560,
+        "temp_C": 86,
+        "gpu_util": 100,
+        "ecc_dbe": 0
+      },
+      {
+        "t_s": 138.44,
+        "power_W": 300.01,
+        "sm_MHz": 1537,
+        "temp_C": 86,
+        "gpu_util": 100,
+        "ecc_dbe": 0
+      },
+      {
+        "t_s": 139.468,
+        "power_W": 299.98,
+        "sm_MHz": 1545,
+        "temp_C": 86,
+        "gpu_util": 100,
+        "ecc_dbe": 0
+      },
+      {
+        "t_s": 140.494,
+        "power_W": 300.02,
+        "sm_MHz": 1560,
+        "temp_C": 87,
+        "gpu_util": 100,
+        "ecc_dbe": 0
+      },
+      {
+        "t_s": 141.52,
+        "power_W": 299.98,
+        "sm_MHz": 1567,
+        "temp_C": 87,
+        "gpu_util": 100,
+        "ecc_dbe": 0
+      },
+      {
+        "t_s": 142.546,
+        "power_W": 299.99,
+        "sm_MHz": 1552,
+        "temp_C": 87,
+        "gpu_util": 100,
+        "ecc_dbe": 0
+      },
+      {
+        "t_s": 143.573,
+        "power_W": 299.98,
+        "sm_MHz": 1560,
+        "temp_C": 87,
+        "gpu_util": 100,
+        "ecc_dbe": 0
+      },
+      {
+        "t_s": 144.599,
+        "power_W": 300.01,
+        "sm_MHz": 1567,
+        "temp_C": 87,
+        "gpu_util": 100,
+        "ecc_dbe": 0
+      },
+      {
+        "t_s": 145.627,
+        "power_W": 300.01,
+        "sm_MHz": 1620,
+        "temp_C": 87,
+        "gpu_util": 100,
+        "ecc_dbe": 0
+      },
+      {
+        "t_s": 146.653,
+        "power_W": 300.01,
+        "sm_MHz": 1725,
+        "temp_C": 87,
+        "gpu_util": 100,
+        "ecc_dbe": 0
+      },
+      {
+        "t_s": 147.678,
+        "power_W": 300.0,
+        "sm_MHz": 1860,
+        "temp_C": 88,
+        "gpu_util": 100,
+        "ecc_dbe": 0
+      },
+      {
+        "t_s": 148.7,
+        "power_W": 296.12,
+        "sm_MHz": 2317,
+        "temp_C": 87,
+        "gpu_util": 100,
+        "ecc_dbe": 0
+      },
+      {
+        "t_s": 149.72,
+        "power_W": 165.07,
+        "sm_MHz": 2332,
+        "temp_C": 83,
+        "gpu_util": 100,
+        "ecc_dbe": 0
+      }
+    ]
+  },
+  "comparison_vs_ours": {
+    "published_buran_round1_w16_600W_Gops_s": 1.34,
+    "published_buran_round2_w32_600W_Gops_s": 1.632,
+    "p4i_dp_Gops_s": 5.095938,
+    "p4i_dp_power_W": 299.978092,
+    "p4i_bare_Gops_s": 5.349365,
+    "p4i_bare_power_W": 299.993937,
+    "speedup_p4i_dp_over_same_gpu_buran": 4.3076,
+    "speedup_p4i_bare_over_same_gpu_buran": 4.5219,
+    "speedup_p4i_dp_over_published_w32": 3.1225,
+    "speedup_p4i_bare_over_published_w32": 3.2778
+  },
+  "raw_stdout_tail": "GPU NVIDIA RTX PRO 6000 Blackwell Max-Q Workstation Edition cc 12.0 SMs=188 regs/SM=65536 NIST_PTX=1\nP-256 rho: walks=12320768 threads/blk=256 blocks=3008 W=16  1.183 Gstep/s  (6094 DPs, dp_bits=24)\n",
+  "raw_stderr_tail": "",
+  "build_log_tail": "  : Used 152 registers, used 0 barriers, 688 bytes cumulative stack size\nptxas info    : Compile time = 15666.642 ms\nptxas info    : Compiling entry function '_Z10k_rho_seedI7EcCurveI9NistFieldI7P256ModE7AMinus3IS3_EEEv7rho_ctxIT_E' for 'sm_120'\nptxas info    : Function properties for _Z10k_rho_seedI7EcCurveI9NistFieldI7P256ModE7AMinus3IS3_EEEv7rho_ctxIT_E\n    608 bytes stack frame, 0 bytes spill stores, 0 bytes spill loads\nptxas info    : Used 76 registers, used 0 barriers, 608 bytes cumulative stack size\nptxas info    : Compile time = 2796.978 ms\nptxas info    : Compiling entry function '_Z6k_maddI12SolinasFieldI10P384SolModEEvP4njacIT_EPKS5_PK4naffIS4_Eii' for 'sm_120'\nptxas info    : Function properties for _Z6k_maddI12SolinasFieldI10P384SolModEEvP4njacIT_EPKS5_PK4naffIS4_Eii\n    88 bytes stack frame, 88 bytes spill stores, 88 bytes spill loads\nptxas info    : Used 254 registers, used 0 barriers, 88 bytes cumulative stack size\nptxas info    : Compile time = 332.094 ms\nptxas info    : Compiling entry function '_Z5k_dblI12SolinasFieldI10P384SolModEEvP4njacIT_EPKS5_ii' for 'sm_120'\nptxas info    : Function properties for _Z5k_dblI12SolinasFieldI10P384SolModEEvP4njacIT_EPKS5_ii\n    0 bytes stack frame, 0 bytes spill stores, 0 bytes spill loads\nptxas info    : Used 252 registers, used 0 barriers\nptxas info    : Compile time = 284.228 ms\nptxas info    : Compiling entry function '_Z5k_sqrI12SolinasFieldI10P384SolModEEvPNT_3eltEPKS4_ii' for 'sm_120'\nptxas info    : Function properties for _Z5k_sqrI12SolinasFieldI10P384SolModEEvPNT_3eltEPKS4_ii\n    0 bytes stack frame, 0 bytes spill stores, 0 bytes spill loads\nptxas info    : Used 55 registers, used 0 barriers\nptxas info    : Compile time = 15.045 ms\nptxas info    : Compiling entry function '_Z5k_mulI12SolinasFieldI10P384SolModELi2EEvPNT_3eltEPKS4_ii' for 'sm_120'\nptxas info    : Function properties for _Z5k_mulI12SolinasFieldI10P384SolModELi2EEvPNT_3eltEPKS4_ii\n    0 bytes stack frame, 0 bytes spill stores, 0 bytes spill loads\nptxas info    : Used 124 registers, used 0 barriers\nptxas info    : Compile time = 36.700 ms\nptxas info    : Compiling entry function '_Z5k_mulI12SolinasFieldI10P384SolModELi1EEvPNT_3eltEPKS4_ii' for 'sm_120'\nptxas info    : Function properties for _Z5k_mulI12SolinasFieldI10P384SolModELi1EEvPNT_3eltEPKS4_ii\n    0 bytes stack frame, 0 bytes spill stores, 0 bytes spill loads\nptxas info    : Used 71 registers, used 0 barriers\nptxas info    : Compile time = 14.890 ms\nptxas info    : Compiling entry function '_Z6k_maddI9NistFieldI7P384ModEEvP4njacIT_EPKS5_PK4naffIS4_Eii' for 'sm_120'\nptxas info    : Function properties for _Z6k_maddI9NistFieldI7P384ModEEvP4njacIT_EPKS5_PK4naffIS4_Eii\n    8 bytes stack frame, 4 bytes spill stores, 4 bytes spill loads\nptxas info    : Used 255 registers, used 0 barriers, 8 bytes cumulative stack size\nptxas info    : Compile time = 498.199 ms\nptxas info    : Compiling entry function '_Z5k_dblI9NistFieldI7P384ModEEvP4njacIT_EPKS5_ii' for 'sm_120'\nptxas info    : Function properties for _Z5k_dblI9NistFieldI7P384ModEEvP4njacIT_EPKS5_ii\n    0 bytes stack frame, 0 bytes spill stores, 0 bytes spill loads\nptxas info    : Used 188 registers, used 0 barriers\nptxas info    : Compile time = 304.990 ms\nptxas info    : Compiling entry function '_Z5k_sqrI9NistFieldI7P384ModEEvPNT_3eltEPKS4_ii' for 'sm_120'\nptxas info    : Function properties for _Z5k_sqrI9NistFieldI7P384ModEEvPNT_3eltEPKS4_ii\n    0 bytes stack frame, 0 bytes spill stores, 0 bytes spill loads\nptxas info    : Used 58 registers, used 0 barriers\nptxas info    : Compile time = 21.352 ms\nptxas info    : Compiling entry function '_Z5k_mulI9NistFieldI7P384ModELi2EEvPNT_3eltEPKS4_ii' for 'sm_120'\nptxas info    : Function properties for _Z5k_mulI9NistFieldI7P384ModELi2EEvPNT_3eltEPKS4_ii\n    0 bytes stack frame, 0 bytes spill stores, 0 bytes spill loads\nptxas info    : Used 114 registers, used 0 barriers\nptxas info    : Compile time = 53.762 ms\nptxas info    : Compiling entry function '_Z5k_mulI9NistFieldI7P384ModELi1EEvPNT_3eltEPKS4_ii' for 'sm_120'\nptxas info    : Function properties for _Z5k_mulI9NistFieldI7P384ModELi1EEvPNT_3eltEPKS4_ii\n    0 bytes stack frame, 0 bytes spill stores, 0 bytes spill loads\nptxas info    : Used 68 registers, used 0 barriers\nptxas info    : Compile time = 21.576 ms\nptxas info    : Compiling entry function '_Z6k_maddI12SolinasFieldI10P256SolModEEvP4njacIT_EPKS5_PK4naffIS4_Eii' for 'sm_120'\nptxas info    : Function properties for _Z6k_maddI12SolinasFieldI10P256SolModEEvP4njacIT_EPKS5_PK4naffIS4_Eii\n    0 bytes stack frame, 0 bytes spill stores, 0 bytes spill loads\nptxas info    : Used 180 registers, used 0 barriers\nptxas info    : Compile time = 151.988 ms\nptxas info    : Compiling entry function '_Z5k_dblI12SolinasFieldI10P256SolModEEvP4njacIT_EPKS5_ii' for 'sm_120'\nptxas info    : Function properties for _Z5k_dblI12SolinasFieldI10P256SolModEEvP4njacIT_EPKS5_ii\n    0 bytes stack frame, 0 bytes spill stores, 0 bytes spill loads\nptxas info    : Used 138 registers, used 0 barriers\nptxas info    : Compile time = 108.210 ms\nptxas info    : Compiling entry function '_Z5k_sqrI12SolinasFieldI10P256SolModEEvPNT_3eltEPKS4_ii' for 'sm_120'\nptxas info    : Function properties for _Z5k_sqrI12SolinasFieldI10P256SolModEEvPNT_3eltEPKS4_ii\n    0 bytes stack frame, 0 bytes spill stores, 0 bytes spill loads\nptxas info    : Used 42 registers, used 0 barriers\nptxas info    : Compile time = 7.720 ms\nptxas info    : Compiling entry function '_Z5k_mulI12SolinasFieldI10P256SolModELi2EEvPNT_3eltEPKS4_ii' for 'sm_120'\nptxas info    : Function properties for _Z5k_mulI12SolinasFieldI10P256SolModELi2EEvPNT_3eltEPKS4_ii\n    0 bytes stack frame, 0 bytes spill stores, 0 bytes spill loads\nptxas info    : Used 78 registers, used 0 barriers\nptxas info    : Compile time = 17.776 ms\nptxas info    : Compiling entry function '_Z5k_mulI12SolinasFieldI10P256SolModELi1EEvPNT_3eltEPKS4_ii' for 'sm_120'\nptxas info    : Function properties for _Z5k_mulI12SolinasFieldI10P256SolModELi1EEvPNT_3eltEPKS4_ii\n    0 bytes stack frame, 0 bytes spill stores, 0 bytes spill loads\nptxas info    : Used 50 registers, used 0 barriers\nptxas info    : Compile time = 7.899 ms\nptxas info    : Compiling entry function '_Z6k_maddI9NistFieldI7P256ModEEvP4njacIT_EPKS5_PK4naffIS4_Eii' for 'sm_120'\nptxas info    : Function properties for _Z6k_maddI9NistFieldI7P256ModEEvP4njacIT_EPKS5_PK4naffIS4_Eii\n    0 bytes stack frame, 0 bytes spill stores, 0 bytes spill loads\nptxas info    : Used 190 registers, used 0 barriers\nptxas info    : Compile time = 170.796 ms\nptxas info    : Compiling entry function '_Z5k_dblI9NistFieldI7P256ModEEvP4njacIT_EPKS5_ii' for 'sm_120'\nptxas info    : Function properties for _Z5k_dblI9NistFieldI7P256ModEEvP4njacIT_EPKS5_ii\n    0 bytes stack frame, 0 bytes spill stores, 0 bytes spill loads\nptxas info    : Used 128 registers, used 0 barriers\nptxas info    : Compile time = 122.183 ms\nptxas info    : Compiling entry function '_Z5k_sqrI9NistFieldI7P256ModEEvPNT_3eltEPKS4_ii' for 'sm_120'\nptxas info    : Function properties for _Z5k_sqrI9NistFieldI7P256ModEEvPNT_3eltEPKS4_ii\n    0 bytes stack frame, 0 bytes spill stores, 0 bytes spill loads\nptxas info    : Used 38 registers, used 0 barriers\nptxas info    : Compile time = 24.614 ms\nptxas info    : Compiling entry function '_Z5k_mulI9NistFieldI7P256ModELi2EEvPNT_3eltEPKS4_ii' for 'sm_120'\nptxas info    : Function properties for _Z5k_mulI9NistFieldI7P256ModELi2EEvPNT_3eltEPKS4_ii\n    0 bytes stack frame, 0 bytes spill stores, 0 bytes spill loads\nptxas info    : Used 68 registers, used 0 barriers\nptxas info    : Compile time = 20.062 ms\nptxas info    : Compiling entry function '_Z5k_mulI9NistFieldI7P256ModELi1EEvPNT_3eltEPKS4_ii' for 'sm_120'\nptxas info    : Function properties for _Z5k_mulI9NistFieldI7P256ModELi1EEvPNT_3eltEPKS4_ii\n    0 bytes stack frame, 0 bytes spill stores, 0 bytes spill loads\nptxas info    : Used 48 registers, used 0 barriers\nptxas info    : Compile time = 9.558 ms\n"
+}

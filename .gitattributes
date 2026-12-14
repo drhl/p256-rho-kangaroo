@@ -1,0 +1,5 @@
+# Enforce consistent LF line endings across Windows and Linux/Docker environments
+*.json text eol=lf
+*.sh text eol=lf
+*.py text eol=lf
+results/SHA256SUMS text eol=lf

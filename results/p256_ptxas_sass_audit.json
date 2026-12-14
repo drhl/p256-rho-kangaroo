@@ -1,0 +1,492 @@
+{
+  "schema_version": "secp256r1-blackwell-rho.ptxas_sass_audit.v1",
+  "captured_utc": "2026-12-14T08:06:59Z",
+  "nvcc_version": "Cuda compilation tools, release 13.0, V13.0.88",
+  "architectures_audited": [
+    "sm_86",
+    "sm_89",
+    "sm_120"
+  ],
+  "total_spill_bytes_all_archs": 0,
+  "sm120_field_sass": {
+    "k_bench_p256_inv_sol": {
+      "total_sass": 7232,
+      "IMAD": 2270,
+      "IADD": 4360,
+      "LOP": 24,
+      "SEL": 228,
+      "LDL_STL": 0
+    },
+    "k_bench_p256_sqr_sol": {
+      "total_sass": 552,
+      "IMAD": 126,
+      "IADD": 310,
+      "LOP": 11,
+      "SEL": 18,
+      "LDL_STL": 0
+    },
+    "k_bench_p256_mul_sol": {
+      "total_sass": 808,
+      "IMAD": 256,
+      "IADD": 426,
+      "LOP": 11,
+      "SEL": 20,
+      "LDL_STL": 0
+    },
+    "k_bench_p256_inv_mont": {
+      "total_sass": 6200,
+      "IMAD": 2258,
+      "IADD": 3424,
+      "LOP": 0,
+      "SEL": 180,
+      "LDL_STL": 0
+    },
+    "k_bench_p256_sqr_mont": {
+      "total_sass": 488,
+      "IMAD": 126,
+      "IADD": 232,
+      "LOP": 24,
+      "SEL": 14,
+      "LDL_STL": 0
+    },
+    "k_bench_p256_mul_mont": {
+      "total_sass": 784,
+      "IMAD": 254,
+      "IADD": 348,
+      "LOP": 69,
+      "SEL": 16,
+      "LDL_STL": 0
+    }
+  },
+  "sm120_walk_sass": [
+    {
+      "kernel": "_ZN4p25623k_confirm_cycles_p256_tINS_10MontTraitsEEEvP5uint4S3_PjPhPKS2_S7_S7_S7_PmlS8_S8_S8_lii",
+      "total_sass": 15024,
+      "IMAD": 5253,
+      "IADD": 8263,
+      "LDL_STL": 0
+    },
+    {
+      "kernel": "_ZN4p25624k_walk_p256_l2res_coop_tINS_13SolinasTraitsELi384ELi4ELi1EEEvP5uint4S3_S3_PjPhPKS2_S7_Pmliiiii",
+      "total_sass": 19560,
+      "IMAD": 6030,
+      "IADD": 11672,
+      "LDL_STL": 0
+    },
+    {
+      "kernel": "_ZN4p25624k_walk_p256_l2res_coop_tINS_13SolinasTraitsELi256ELi4ELi2EEEvP5uint4S3_S3_PjPhPKS2_S7_Pmliiiii",
+      "total_sass": 19520,
+      "IMAD": 6019,
+      "IADD": 11667,
+      "LDL_STL": 0
+    },
+    {
+      "kernel": "_ZN4p25624k_walk_p256_l2res_coop_tINS_13SolinasTraitsELi512ELi4ELi1EEEvP5uint4S3_S3_PjPhPKS2_S7_Pmliiiii",
+      "total_sass": 19568,
+      "IMAD": 6028,
+      "IADD": 11671,
+      "LDL_STL": 0
+    },
+    {
+      "kernel": "_ZN4p25624k_walk_p256_l2res_coop_tINS_10MontTraitsELi512ELi8ELi1EEEvP5uint4S3_S3_PjPhPKS2_S7_Pmliiiii",
+      "total_sass": 17056,
+      "IMAD": 5985,
+      "IADD": 9288,
+      "LDL_STL": 0
+    },
+    {
+      "kernel": "_ZN4p25624k_walk_p256_l2res_coop_tINS_10MontTraitsELi384ELi4ELi1EEEvP5uint4S3_S3_PjPhPKS2_S7_Pmliiiii",
+      "total_sass": 17088,
+      "IMAD": 5996,
+      "IADD": 9293,
+      "LDL_STL": 0
+    },
+    {
+      "kernel": "_ZN4p25624k_walk_p256_l2res_coop_tINS_10MontTraitsELi512ELi4ELi1EEEvP5uint4S3_S3_PjPhPKS2_S7_Pmliiiii",
+      "total_sass": 17080,
+      "IMAD": 5993,
+      "IADD": 9292,
+      "LDL_STL": 0
+    },
+    {
+      "kernel": "_ZN4p25624k_walk_p256_l2res_coop_tINS_10MontTraitsELi256ELi4ELi2EEEvP5uint4S3_S3_PjPhPKS2_S7_Pmliiiii",
+      "total_sass": 17056,
+      "IMAD": 5985,
+      "IADD": 9288,
+      "LDL_STL": 0
+    },
+    {
+      "kernel": "_ZN4p25624k_walk_p256_l2res_coop_tINS_10MontTraitsELi256ELi2ELi2EEEvP5uint4S3_S3_PjPhPKS2_S7_Pmliiiii",
+      "total_sass": 17080,
+      "IMAD": 5993,
+      "IADD": 9292,
+      "LDL_STL": 0
+    },
+    {
+      "kernel": "_ZN4p25623k_walk_p256_coop_smem_tINS_13SolinasTraitsELi384ELi1ELi2ELi1ELi1EEEvP5uint4S3_PjPhPKS2_S7_Pmiiii",
+      "total_sass": 20168,
+      "IMAD": 6177,
+      "IADD": 11927,
+      "LDL_STL": 0
+    },
+    {
+      "kernel": "_ZN4p25623k_walk_p256_coop_smem_tINS_10MontTraitsELi512ELi0ELi2ELi2ELi1EEEvP5uint4S3_PjPhPKS2_S7_Pmiiii",
+      "total_sass": 17440,
+      "IMAD": 6009,
+      "IADD": 9297,
+      "LDL_STL": 0
+    },
+    {
+      "kernel": "_ZN4p25623k_walk_p256_coop_smem_tINS_10MontTraitsELi256ELi0ELi2ELi1ELi2EEEvP5uint4S3_PjPhPKS2_S7_Pmiiii",
+      "total_sass": 17440,
+      "IMAD": 6003,
+      "IADD": 9295,
+      "LDL_STL": 0
+    },
+    {
+      "kernel": "_ZN4p25623k_walk_p256_coop_smem_tINS_10MontTraitsELi384ELi1ELi2ELi1ELi1EEEvP5uint4S3_PjPhPKS2_S7_Pmiiii",
+      "total_sass": 17648,
+      "IMAD": 6142,
+      "IADD": 9509,
+      "LDL_STL": 0
+    },
+    {
+      "kernel": "_ZN4p25623k_walk_p256_coop_smem_tINS_10MontTraitsELi384ELi0ELi3ELi1ELi1EEEvP5uint4S3_PjPhPKS2_S7_Pmiiii",
+      "total_sass": 17552,
+      "IMAD": 6145,
+      "IADD": 9507,
+      "LDL_STL": 0
+    },
+    {
+      "kernel": "_ZN4p25623k_walk_p256_coop_smem_tINS_10MontTraitsELi512ELi0ELi2ELi1ELi1EEEvP5uint4S3_PjPhPKS2_S7_Pmiiii",
+      "total_sass": 17440,
+      "IMAD": 6003,
+      "IADD": 9295,
+      "LDL_STL": 0
+    },
+    {
+      "kernel": "_ZN4p25619k_walk_p256_l2soa_tINS_13SolinasTraitsELi256ELi1EEEvP5uint4S3_S3_PjPhPKS2_S7_Pmliiiii",
+      "total_sass": 18424,
+      "IMAD": 5637,
+      "IADD": 11030,
+      "LDL_STL": 0
+    },
+    {
+      "kernel": "_ZN4p25619k_walk_p256_l2soa_tINS_13SolinasTraitsELi128ELi1EEEvP5uint4S3_S3_PjPhPKS2_S7_Pmliiiii",
+      "total_sass": 18424,
+      "IMAD": 5637,
+      "IADD": 11030,
+      "LDL_STL": 0
+    },
+    {
+      "kernel": "_ZN4p25619k_walk_p256_l2soa_tINS_10MontTraitsELi256ELi1EEEvP5uint4S3_S3_PjPhPKS2_S7_Pmliiiii",
+      "total_sass": 15992,
+      "IMAD": 5606,
+      "IADD": 8768,
+      "LDL_STL": 0
+    },
+    {
+      "kernel": "_ZN4p25619k_walk_p256_l2soa_tINS_10MontTraitsELi128ELi2EEEvP5uint4S3_S3_PjPhPKS2_S7_Pmliiiii",
+      "total_sass": 15992,
+      "IMAD": 5606,
+      "IADD": 8768,
+      "LDL_STL": 0
+    },
+    {
+      "kernel": "_ZN4p25619k_walk_p256_l2soa_tINS_10MontTraitsELi128ELi1EEEvP5uint4S3_S3_PjPhPKS2_S7_Pmliiiii",
+      "total_sass": 15992,
+      "IMAD": 5606,
+      "IADD": 8768,
+      "LDL_STL": 0
+    },
+    {
+      "kernel": "_ZN4p25619k_walk_p256_l2soa_tINS_10MontTraitsELi256ELi2EEEvP5uint4S3_S3_PjPhPKS2_S7_Pmliiiii",
+      "total_sass": 16008,
+      "IMAD": 5606,
+      "IADD": 8768,
+      "LDL_STL": 0
+    },
+    {
+      "kernel": "_ZN4p25619k_walk_p256_l2soa_tINS_13SolinasTraitsELi256ELi2EEEvP5uint4S3_S3_PjPhPKS2_S7_Pmliiiii",
+      "total_sass": 18424,
+      "IMAD": 5637,
+      "IADD": 11030,
+      "LDL_STL": 0
+    }
+  ],
+  "ptxas_entries_sm120": [
+    {
+      "arch": "sm_120",
+      "kernel": "_ZN4p25623k_confirm_cycles_p256_tINS_10MontTraitsEEEvP5uint4S3_PjPhPKS2_S7_S7_S7_PmlS8_S8_S8_lii",
+      "registers": 114,
+      "stack_bytes": 0,
+      "spill_store_bytes": 0,
+      "spill_load_bytes": 0
+    },
+    {
+      "arch": "sm_120",
+      "kernel": "_ZN4p25624k_walk_p256_l2res_coop_tINS_10MontTraitsELi256ELi2ELi2EEEvP5uint4S3_S3_PjPhPKS2_S7_Pmliiiii",
+      "registers": 112,
+      "stack_bytes": 0,
+      "spill_store_bytes": 0,
+      "spill_load_bytes": 0
+    },
+    {
+      "arch": "sm_120",
+      "kernel": "_ZN4p25623k_walk_p256_coop_smem_tINS_10MontTraitsELi256ELi0ELi2ELi1ELi2EEEvP5uint4S3_PjPhPKS2_S7_Pmiiii",
+      "registers": 109,
+      "stack_bytes": 0,
+      "spill_store_bytes": 0,
+      "spill_load_bytes": 0
+    },
+    {
+      "arch": "sm_120",
+      "kernel": "_ZN4p25623k_walk_p256_coop_smem_tINS_10MontTraitsELi384ELi1ELi2ELi1ELi1EEEvP5uint4S3_PjPhPKS2_S7_Pmiiii",
+      "registers": 132,
+      "stack_bytes": 0,
+      "spill_store_bytes": 0,
+      "spill_load_bytes": 0
+    },
+    {
+      "arch": "sm_120",
+      "kernel": "_ZN4p25623k_walk_p256_coop_smem_tINS_10MontTraitsELi384ELi0ELi3ELi1ELi1EEEvP5uint4S3_PjPhPKS2_S7_Pmiiii",
+      "registers": 110,
+      "stack_bytes": 0,
+      "spill_store_bytes": 0,
+      "spill_load_bytes": 0
+    },
+    {
+      "arch": "sm_120",
+      "kernel": "_ZN4p25623k_walk_p256_coop_smem_tINS_10MontTraitsELi512ELi0ELi2ELi1ELi1EEEvP5uint4S3_PjPhPKS2_S7_Pmiiii",
+      "registers": 109,
+      "stack_bytes": 0,
+      "spill_store_bytes": 0,
+      "spill_load_bytes": 0
+    },
+    {
+      "arch": "sm_120",
+      "kernel": "_ZN4p25619k_walk_p256_l2soa_tINS_10MontTraitsELi128ELi1EEEvP5uint4S3_S3_PjPhPKS2_S7_Pmliiiii",
+      "registers": 111,
+      "stack_bytes": 0,
+      "spill_store_bytes": 0,
+      "spill_load_bytes": 0
+    },
+    {
+      "arch": "sm_120",
+      "kernel": "_ZN4p25623k_confirm_cycles_p256_tINS_13SolinasTraitsEEEvP5uint4S3_PjPhPKS2_S7_S7_S7_PmlS8_S8_S8_lii",
+      "registers": 115,
+      "stack_bytes": 0,
+      "spill_store_bytes": 0,
+      "spill_load_bytes": 0
+    },
+    {
+      "arch": "sm_120",
+      "kernel": "_ZN4p25624k_walk_p256_l2res_coop_tINS_13SolinasTraitsELi256ELi2ELi2EEEvP5uint4S3_S3_PjPhPKS2_S7_Pmliiiii",
+      "registers": 112,
+      "stack_bytes": 0,
+      "spill_store_bytes": 0,
+      "spill_load_bytes": 0
+    },
+    {
+      "arch": "sm_120",
+      "kernel": "_ZN4p25623k_walk_p256_coop_smem_tINS_13SolinasTraitsELi256ELi0ELi2ELi1ELi2EEEvP5uint4S3_PjPhPKS2_S7_Pmiiii",
+      "registers": 104,
+      "stack_bytes": 0,
+      "spill_store_bytes": 0,
+      "spill_load_bytes": 0
+    },
+    {
+      "arch": "sm_120",
+      "kernel": "_ZN4p25623k_walk_p256_coop_smem_tINS_13SolinasTraitsELi384ELi1ELi2ELi1ELi1EEEvP5uint4S3_PjPhPKS2_S7_Pmiiii",
+      "registers": 134,
+      "stack_bytes": 0,
+      "spill_store_bytes": 0,
+      "spill_load_bytes": 0
+    },
+    {
+      "arch": "sm_120",
+      "kernel": "_ZN4p25623k_walk_p256_coop_smem_tINS_13SolinasTraitsELi384ELi0ELi3ELi1ELi1EEEvP5uint4S3_PjPhPKS2_S7_Pmiiii",
+      "registers": 110,
+      "stack_bytes": 0,
+      "spill_store_bytes": 0,
+      "spill_load_bytes": 0
+    },
+    {
+      "arch": "sm_120",
+      "kernel": "_ZN4p25623k_walk_p256_coop_smem_tINS_13SolinasTraitsELi512ELi0ELi2ELi1ELi1EEEvP5uint4S3_PjPhPKS2_S7_Pmiiii",
+      "registers": 104,
+      "stack_bytes": 0,
+      "spill_store_bytes": 0,
+      "spill_load_bytes": 0
+    },
+    {
+      "arch": "sm_120",
+      "kernel": "_ZN4p25619k_walk_p256_l2soa_tINS_13SolinasTraitsELi128ELi1EEEvP5uint4S3_S3_PjPhPKS2_S7_Pmliiiii",
+      "registers": 108,
+      "stack_bytes": 0,
+      "spill_store_bytes": 0,
+      "spill_load_bytes": 0
+    },
+    {
+      "arch": "sm_120",
+      "kernel": "_ZN4p25620k_seed_rand_pts_p256EPK5uint4S2_PS0_S3_Pjlmbbb",
+      "registers": 92,
+      "stack_bytes": 32,
+      "spill_store_bytes": 0,
+      "spill_load_bytes": 0
+    },
+    {
+      "arch": "sm_120",
+      "kernel": "_Z16k_test_inv_batchPK5uint4PS_S2_l",
+      "registers": 72,
+      "stack_bytes": 0,
+      "spill_store_bytes": 0,
+      "spill_load_bytes": 0
+    },
+    {
+      "arch": "sm_120",
+      "kernel": "_Z15k_test_field_1mPK5uint4S1_PS_S2_S2_S2_S2_S2_S2_S2_S2_S2_l",
+      "registers": 127,
+      "stack_bytes": 0,
+      "spill_store_bytes": 0,
+      "spill_load_bytes": 0
+    },
+    {
+      "arch": "sm_120",
+      "kernel": "_ZN4p25624k_walk_p256_l2res_coop_tINS_13SolinasTraitsELi384ELi4ELi1EEEvP5uint4S3_S3_PjPhPKS2_S7_Pmliiiii",
+      "registers": 127,
+      "stack_bytes": 0,
+      "spill_store_bytes": 0,
+      "spill_load_bytes": 0
+    },
+    {
+      "arch": "sm_120",
+      "kernel": "_ZN4p25624k_walk_p256_l2res_coop_tINS_13SolinasTraitsELi256ELi4ELi2EEEvP5uint4S3_S3_PjPhPKS2_S7_Pmliiiii",
+      "registers": 122,
+      "stack_bytes": 0,
+      "spill_store_bytes": 0,
+      "spill_load_bytes": 0
+    },
+    {
+      "arch": "sm_120",
+      "kernel": "_ZN4p25624k_walk_p256_l2res_coop_tINS_10MontTraitsELi384ELi4ELi1EEEvP5uint4S3_S3_PjPhPKS2_S7_Pmliiiii",
+      "registers": 128,
+      "stack_bytes": 0,
+      "spill_store_bytes": 0,
+      "spill_load_bytes": 0
+    },
+    {
+      "arch": "sm_120",
+      "kernel": "_ZN4p25624k_walk_p256_l2res_coop_tINS_10MontTraitsELi512ELi4ELi1EEEvP5uint4S3_S3_PjPhPKS2_S7_Pmliiiii",
+      "registers": 112,
+      "stack_bytes": 0,
+      "spill_store_bytes": 0,
+      "spill_load_bytes": 0
+    },
+    {
+      "arch": "sm_120",
+      "kernel": "_ZN4p25624k_walk_p256_l2res_coop_tINS_10MontTraitsELi256ELi4ELi2EEEvP5uint4S3_S3_PjPhPKS2_S7_Pmliiiii",
+      "registers": 112,
+      "stack_bytes": 0,
+      "spill_store_bytes": 0,
+      "spill_load_bytes": 0
+    },
+    {
+      "arch": "sm_120",
+      "kernel": "_ZN4p25623k_walk_p256_coop_smem_tINS_10MontTraitsELi512ELi0ELi2ELi2ELi1EEEvP5uint4S3_PjPhPKS2_S7_Pmiiii",
+      "registers": 113,
+      "stack_bytes": 0,
+      "spill_store_bytes": 0,
+      "spill_load_bytes": 0
+    },
+    {
+      "arch": "sm_120",
+      "kernel": "_ZN4p25619k_walk_p256_l2soa_tINS_13SolinasTraitsELi256ELi1EEEvP5uint4S3_S3_PjPhPKS2_S7_Pmliiiii",
+      "registers": 108,
+      "stack_bytes": 0,
+      "spill_store_bytes": 0,
+      "spill_load_bytes": 0
+    },
+    {
+      "arch": "sm_120",
+      "kernel": "_ZN4p25619k_walk_p256_l2soa_tINS_10MontTraitsELi256ELi1EEEvP5uint4S3_S3_PjPhPKS2_S7_Pmliiiii",
+      "registers": 111,
+      "stack_bytes": 0,
+      "spill_store_bytes": 0,
+      "spill_load_bytes": 0
+    },
+    {
+      "arch": "sm_120",
+      "kernel": "_ZN4p25619k_walk_p256_l2soa_tINS_10MontTraitsELi128ELi2EEEvP5uint4S3_S3_PjPhPKS2_S7_Pmliiiii",
+      "registers": 111,
+      "stack_bytes": 0,
+      "spill_store_bytes": 0,
+      "spill_load_bytes": 0
+    },
+    {
+      "arch": "sm_120",
+      "kernel": "_ZN4p25619k_walk_p256_l2soa_tINS_10MontTraitsELi256ELi2EEEvP5uint4S3_S3_PjPhPKS2_S7_Pmliiiii",
+      "registers": 106,
+      "stack_bytes": 0,
+      "spill_store_bytes": 0,
+      "spill_load_bytes": 0
+    },
+    {
+      "arch": "sm_120",
+      "kernel": "_ZN4p25619k_walk_p256_l2soa_tINS_13SolinasTraitsELi256ELi2EEEvP5uint4S3_S3_PjPhPKS2_S7_Pmliiiii",
+      "registers": 104,
+      "stack_bytes": 0,
+      "spill_store_bytes": 0,
+      "spill_load_bytes": 0
+    },
+    {
+      "arch": "sm_120",
+      "kernel": "k_bench_p256_inv_sol",
+      "registers": 54,
+      "stack_bytes": 0,
+      "spill_store_bytes": 0,
+      "spill_load_bytes": 0
+    },
+    {
+      "arch": "sm_120",
+      "kernel": "k_bench_p256_sqr_sol",
+      "registers": 48,
+      "stack_bytes": 0,
+      "spill_store_bytes": 0,
+      "spill_load_bytes": 0
+    },
+    {
+      "arch": "sm_120",
+      "kernel": "k_bench_p256_mul_sol",
+      "registers": 56,
+      "stack_bytes": 0,
+      "spill_store_bytes": 0,
+      "spill_load_bytes": 0
+    },
+    {
+      "arch": "sm_120",
+      "kernel": "k_bench_p256_inv_mont",
+      "registers": 53,
+      "stack_bytes": 0,
+      "spill_store_bytes": 0,
+      "spill_load_bytes": 0
+    },
+    {
+      "arch": "sm_120",
+      "kernel": "k_bench_p256_sqr_mont",
+      "registers": 58,
+      "stack_bytes": 0,
+      "spill_store_bytes": 0,
+      "spill_load_bytes": 0
+    },
+    {
+      "arch": "sm_120",
+      "kernel": "k_bench_p256_mul_mont",
+      "registers": 64,
+      "stack_bytes": 0,
+      "spill_store_bytes": 0,
+      "spill_load_bytes": 0
+    }
+  ],
+  "ptxas_all_archs_count": 102
+}
