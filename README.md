@@ -16,7 +16,7 @@ This repository contains the complete, self-contained CUDA/PTX kernels, symmetri
    - Exploits $-p_{256}^{-1} \equiv 1 \pmod{2^{96}}$ via a branchless 62-PTX 3-block (`96-96-64`) Montgomery reducer (`0` reduction `IMAD`s), 36-product squarer, and shortest-known in-domain `255S+12M` Fermat inversion compiling with **`0 B` stack frame and `0 B` spills across `sm_86`, `sm_89`, and `sm_120`**.
    - Outperforms our matched branchless FIPS 186-4 Solinas control (`106` PTX) by `1.080x–1.216x` on isolated field ops, `+12.5%–+14.2%` in memory-balanced GPU walks, and `1.271x–1.517x` on two symmetric x86-64 CPU hosts.
 2. **4-SMSP `P4` L2-Resident Multi-Warp Cooperative Kernel (`src/kernels/p256_kernels.cuh`):**
-   - Resolves both DRAM saturation (`P1`: `93.54%` memory utilization, `251.2 B/op`) and 256-bit single-warp shared-memory barrier starvation (`P3c`: `74.75%` barrier stall, `2.641 G it/s`), reaching **`5.523 G it/s`** (8 s, `275.1 W`, `20.07 M it/s/W`) and sustaining **`5.096 G it/s`** in 300 s thermal-equilibrium production `P4i_dp` (`300.0 W`, `16.99 M it/s/W`, `0` ECC SBE/DBE).
+   - Resolves both DRAM saturation (`P1`: `93.54%` memory utilization, `251.2 B/op`) and 256-bit single-warp shared-memory barrier starvation (`P3c`: `74.75%` barrier stall, `2.641 G it/s`), sustaining **`5.096 G it/s`** in 300 s thermal-equilibrium production `P4i_dp` (`300.0 W`, `16.99 M it/s/W`, `0` ECC SBE/DBE) and reaching **`5.523 G it/s`** in short-window bare `P4i` (8 s, `275.1 W`, `20.07 M it/s/W`).
    - Delivers **`4.31x`** same-GPU throughput and perf/W over unmodified public `aburan28/rho-blackwell` (`W=16`, commit `8b524a03`, `1.183 Gstep/s @ 299.9 W`, `1,760 B` stack) on the identical 300 W RTX PRO 6000 Blackwell Max-Q, and **`3.12x–3.38x`** vs. published 600 W Server Edition Round-2 `W=32` (`1.632 Gstep/s`).
 3. **Cross-GPU Replication, Full 32 B Cryptographic DP Replay, & Live $\mathbb{Z}/2$ Kangaroo (`src/kangaroo/p256_kangaroo_solver.cu`):**
    - Additive cross-SKU runs on an 82-SM RTX 5090 Laptop replicate the 34-variant architectural hierarchy (Spearman $\rho = 0.972$: `P3c` collapse `1.055`, `P4d > P4_sol` `+8.8%`, `P4i` `#1` at `2.103 G it/s`), pass **`64/64`** full 32 B `std::memcmp` CPU replays of sampled Stage A DPs (out of `380` emitted, hard fail on `0` DPs or overflow), and show 6-round fully counterbalanced interleaved DP-write overhead (`{ABC,BCA,CAB,ACB,BAC,CBA}`) consistent with zero (median `+0.328%`, mean `+0.950%`, 95% Student-$t$ CI `[-1.420%, +3.320%]`).
@@ -49,12 +49,14 @@ This repository contains the complete, self-contained CUDA/PTX kernels, symmetri
 python3 -B scripts/hash_results.py --verify      # 15/15 SHA-256 manifest PASS
 python3 -B scripts/verify_p256_algebra.py        # 8/8 algebraic invariants + 9-node Pratt CM certs PASS
 python3 -B scripts/verify_kangaroo_keys.py       # 5/5 direct [d]G==Q + 51/51 archive PASS
+python3 -B scripts/verify_paper_tables.py        # Tables I-VI & S-II..S-III verified directly from JSONs
 ```
 
 ### 2. Native Build & Verification Suite (Linux + CUDA `12.8+`/`13.0+`)
 ```bash
 cmake -S . -B build -DCMAKE_BUILD_TYPE=Release \
       -DCMAKE_CUDA_ARCHITECTURES="86;89;120" \
+      -DP256_ENABLE_BMI2_ADX=ON \
       -DP256_ENABLE_MARCH_NATIVE=OFF \
       -DP256_BUILD_TESTS=ON
 cmake --build build -j "$(nproc)"

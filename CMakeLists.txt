@@ -14,6 +14,7 @@ if(NOT DEFINED CMAKE_CUDA_ARCHITECTURES)
 endif()
 
 option(P256_ENABLE_PTXAS_VERBOSE "Print ptxas register and local-memory statistics" ON)
+option(P256_ENABLE_BMI2_ADX "Enable -mbmi2 -madx on x86-64 GCC/Clang CPU baseline targets" ON)
 option(P256_ENABLE_MARCH_NATIVE "Enable -march=native on GCC/Clang host builds" OFF)
 option(P256_BUILD_TESTS "Build 1M CPU+GPU bit-exact verification suite" ON)
 
@@ -80,4 +81,4 @@ if(P256_BUILD_TESTS)
   add_test(NAME p256_kangaroo_cpu_tests COMMAND test_p256_kangaroo_cpu)
 endif()
 
-message(STATUS "p256-rho-kangaroo configured for CUDA archs: ${CMAKE_CUDA_ARCHITECTURES} (march=native: ${P256_ENABLE_MARCH_NATIVE})")
+message(STATUS "p256-rho-kangaroo configured for CUDA archs: ${CMAKE_CUDA_ARCHITECTURES} (bmi2+adx: ${P256_ENABLE_BMI2_ADX}, march=native: ${P256_ENABLE_MARCH_NATIVE})")

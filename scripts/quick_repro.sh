@@ -108,6 +108,7 @@ echo "=== [Step 1/4] Integrity Manifest, Algebraic Pratt Proofs & Kangaroo Keys 
 python3 -B scripts/hash_results.py --verify
 python3 -B scripts/verify_p256_algebra.py
 python3 -B scripts/verify_kangaroo_keys.py
+python3 -B scripts/verify_paper_tables.py
 
 # ----------------------------------------------------------------------------
 # Step 2: Binary Availability / Multi-Arch Build (skipped with --skip-build)
@@ -121,6 +122,7 @@ if [[ "${SKIP_BUILD}" -eq 0 ]]; then
       cmake -S . -B "${BUILD_DIR}" \
         -DCMAKE_BUILD_TYPE=Release \
         -DCMAKE_CUDA_ARCHITECTURES="86;89;120" \
+        -DP256_ENABLE_BMI2_ADX=ON \
         -DP256_ENABLE_MARCH_NATIVE=OFF \
         -DP256_BUILD_TESTS=ON
       cmake --build "${BUILD_DIR}" -j "$(nproc)"
@@ -130,18 +132,23 @@ if [[ "${SKIP_BUILD}" -eq 0 ]]; then
       cmake -S . -B "${BUILD_DIR}" \
         -DCMAKE_BUILD_TYPE=Release \
         -DCMAKE_CUDA_ARCHITECTURES="86;89;120" \
+        -DP256_ENABLE_BMI2_ADX=ON \
         -DP256_ENABLE_MARCH_NATIVE=OFF \
         -DP256_BUILD_TESTS=ON
       cmake --build "${BUILD_DIR}" --target test_p256 p256_cpu_bench test_p256_cpu_baseline test_p256_kangaroo_cpu -j "$(nproc)"
     fi
   fi
 
+  CPU_ISA_FLAGS=()
+  if [[ "$(uname -m)" == "x86_64" ]] && grep -qw bmi2 /proc/cpuinfo 2>/dev/null && grep -qw adx /proc/cpuinfo 2>/dev/null; then
+    CPU_ISA_FLAGS=(-mbmi2 -madx)
+  fi
   if [[ ! -x "${BUILD_DIR}/p256_cpu_bench" ]] && [[ -f "src/cpu_baseline/p256_cpu_bench.cpp" ]]; then
-    g++ -O3 -std=c++20 -Wall -Wextra -Isrc \
+    g++ -O3 -std=c++20 -Wall -Wextra "${CPU_ISA_FLAGS[@]}" -Isrc \
       src/cpu_baseline/p256_cpu_bench.cpp -o "${BUILD_DIR}/p256_cpu_bench" -lpthread
   fi
   if [[ ! -x "${BUILD_DIR}/test_p256_cpu_baseline" ]] && [[ -f "tests/test_p256_cpu_baseline.cpp" ]]; then
-    g++ -O3 -std=c++20 -Wall -Wextra -Isrc \
+    g++ -O3 -std=c++20 -Wall -Wextra "${CPU_ISA_FLAGS[@]}" -Isrc \
       tests/test_p256_cpu_baseline.cpp -o "${BUILD_DIR}/test_p256_cpu_baseline" -lpthread
   fi
   if [[ ! -x "${BUILD_DIR}/test_p256_kangaroo_cpu" ]] && [[ -f "tests/test_p256_kangaroo_cpu.cpp" ]]; then

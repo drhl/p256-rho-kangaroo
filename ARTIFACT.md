@@ -11,7 +11,7 @@
 
 ### Option A — Docker Container
 ```bash
-# Build portable multi-stage container (CUDA 13.0 default; -DP256_ENABLE_MARCH_NATIVE=OFF)
+# Build portable multi-stage container (CUDA 13.0 default; BMI2+ADX enabled on x86-64, -DP256_ENABLE_MARCH_NATIVE=OFF)
 docker build -t p256-rho-kangaroo:latest .
 
 # Full < 10 min reproduction with NVIDIA GPU passthrough
@@ -26,9 +26,12 @@ docker run --rm p256-rho-kangaroo:latest bash scripts/quick_repro.sh --skip-buil
 ```bash
 cmake -S . -B build -DCMAKE_BUILD_TYPE=Release \
       -DCMAKE_CUDA_ARCHITECTURES="86;89;120" \
+      -DP256_ENABLE_BMI2_ADX=ON \
       -DP256_ENABLE_MARCH_NATIVE=OFF \
       -DP256_BUILD_TESTS=ON
 cmake --build build -j "$(nproc)"
+
+# (Pass -DP256_ENABLE_BMI2_ADX=OFF only on pre-Haswell/pre-Zen+ CPUs without BMI2/ADX.)
 
 # End-to-end verification (auto-detects GPU or falls back to --cpu-only)
 bash scripts/quick_repro.sh
@@ -45,7 +48,7 @@ All `15` archived raw JSON benchmark logs in `results/` are hash-locked in `resu
 
 | Experiment / Claim | Exact Command to Reproduce / Verify | Expected Runtime | Raw Data File (`results/`) | Verification Criterion |
 |---|---|---|---|---|
-| **Static integrity, Pratt CM primality proofs & Kangaroo `[d]G==Q`** | `python3 -B scripts/hash_results.py --verify && python3 -B scripts/verify_p256_algebra.py && python3 -B scripts/verify_kangaroo_keys.py` | `< 3 s` | `results/SHA256SUMS`, `results/p256_*kangaroo*.json` | `15/15` SHA-256 PASS; `8/8` algebraic invariants PASS (incl. 9-node recursive Pratt primality certificates for CM discriminant factors); `5/5` direct `[d]G==Q` + `51/51` SplitMix64 archive PASS |
+| **Static integrity, Pratt CM primality proofs, Kangaroo keys & JSON-to-table consistency** | `python3 -B scripts/hash_results.py --verify && python3 -B scripts/verify_p256_algebra.py && python3 -B scripts/verify_kangaroo_keys.py && python3 -B scripts/verify_paper_tables.py` | `< 3 s` | `results/SHA256SUMS`, all `15` `results/*.json` | `15/15` SHA-256 PASS; `8/8` algebraic invariants + 9-node Pratt CM certs PASS; `5/5` direct `[d]G==Q` + `51/51` SplitMix64 archive PASS; Tables I–VI & S-II–S-III verified directly from JSON |
 | **Bit-exact arithmetic & 11-kernel walk parity** (`1M` field + `65,536` sloppy inv + FIPS 186-4 + `125.44M` steps + corner counters) | `./build/test_p256 --device 0` *(or `--cpu-only`)* | `~20 s` GPU / `~3 s` CPU | `tests/test_p256.cu`, `src/field/fe_p256_*.cuh` | `0` bit mismatches across Mont == Solinas == CPU; `11/11` kernels `corners[O=2 dbl=1 inv=1]`; `0` ECC Canary errors |
 | **Isolated field microbenchmarks & multi-arch `ptxas` zero-spill audit** | `./build/bench_p256 --device 0 --bench --only field --seconds 1.5` | `~10 s` | `p256_ablation.json`, `p256_ptxas_sass_audit.json` | Radix-$2^{96}$ 3-block Mont (`62` PTX vs. `106` Solinas); `-14.3%` `inv` SASS (`6,200` vs. `7,232`); `0 B` spills across `sm_86;sm_89;sm_120` |
 | **Two-host symmetric BMI2+ADX CPU baseline** | `./build/test_p256_cpu_baseline && ./build/p256_cpu_bench --verify --seconds 3.0 --threads 1,2,4,8,12,24,48 --json /tmp/cpu.json` | `~2.5 min` full / `~20 s` quick | `p256_cpu_baseline.json`, `p256_cpu_baseline_workstation.json` | `verify_status=PASS`; 9960X 48T `241.991` vs. `190.423 M it/s` (`1.271x`); mobile 24T `64.097` vs. `49.783 M it/s` (`1.288x`) |
@@ -71,7 +74,7 @@ All `15` archived raw JSON benchmark logs in `results/` are hash-locked in `resu
 | `src/kangaroo/` | End-to-end GPU $\mathbb{Z}/2$ Kangaroo solver, production 32 B DP-writer burn-in, 6-round interleaved A/B/C harness & full 32 B `memcmp` CPU replay verifier |
 | `src/host/nvml_logger.hpp` | Dynamic `libnvidia-ml.so` 1 Hz NVML power/clock/temperature/throttle/ECC telemetry logger |
 | `tests/` | `test_p256.cu` (1M field + 65k inv + 11-kernel walk parity), `test_p256_cpu_baseline.cpp`, `test_p256_kangaroo_cpu.cpp` |
-| `scripts/` | `hash_results.py`, `verify_p256_algebra.py`, `verify_kangaroo_keys.py`, `run_gpu_bench.py`, `run_gpu_followup.sh`, `quick_repro.sh` |
+| `scripts/` | `hash_results.py`, `verify_p256_algebra.py`, `verify_kangaroo_keys.py`, `verify_paper_tables.py`, `run_gpu_bench.py`, `run_gpu_followup.sh`, `quick_repro.sh` |
 | `results/` | `15` raw JSON benchmark logs + `SHA256SUMS` integrity manifest (`15/15 PASS`) |
 
 ---

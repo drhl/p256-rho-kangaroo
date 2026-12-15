@@ -1,7 +1,7 @@
 # Multi-stage reproducibility container for p256-rho-kangaroo
 #
 # Default toolchain: NVIDIA CUDA 13.0 (Blackwell sm_120 + Ada sm_89 + Ampere sm_86).
-# Portable container binaries: P256_ENABLE_MARCH_NATIVE=OFF (no host-specific CPU ISA).
+# Portable container binaries: P256_ENABLE_BMI2_ADX=ON (x86-64 BMI2+ADX CPU baseline), P256_ENABLE_MARCH_NATIVE=OFF.
 #
 # For CUDA 12.8 / 12.9 hosts, override BASE_IMAGE and RUNTIME_IMAGE at build time:
 #   docker build \
@@ -46,14 +46,16 @@ COPY . /workspace
 RUN cmake -S . -B build -G Ninja \
         -DCMAKE_BUILD_TYPE=Release \
         -DCMAKE_CUDA_ARCHITECTURES="${CUDA_ARCHS}" \
+        -DP256_ENABLE_BMI2_ADX=ON \
         -DP256_ENABLE_MARCH_NATIVE=OFF \
         -DP256_BUILD_TESTS=ON \
     && cmake --build build -j "$(nproc)"
 
-# 2. CPU-only build-time integrity, algebraic Pratt proofs, Kangaroo key checks & bit-exactness
+# 2. CPU-only build-time integrity, algebraic Pratt proofs, Kangaroo key checks, table consistency & bit-exactness
 RUN python3 -B scripts/hash_results.py --verify && \
     python3 -B scripts/verify_p256_algebra.py && \
     python3 -B scripts/verify_kangaroo_keys.py && \
+    python3 -B scripts/verify_paper_tables.py && \
     test -x ./build/p256_kangaroo_solver && \
     ./build/test_p256 --cpu-only && \
     ./build/p256_cpu_bench --verify-only && \
