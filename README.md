@@ -3,6 +3,7 @@
 **High-Throughput NIST P-256 (`secp256r1`) Pollard $\rho$ and Bounded-Interval $\mathbb{Z}/2$ Kangaroo Engine for NVIDIA Blackwell (`sm_120`) and Modern CUDA GPUs**
 
 **Authors:** Michał Glet (`michal.glet@wat.edu.pl`, ORCID: [0000-0002-0618-9655](https://orcid.org/0000-0002-0618-9655)) and Kamil Kaczyński (`kamil.kaczynski@wat.edu.pl`, ORCID: [0000-0002-8540-5538](https://orcid.org/0000-0002-8540-5538)) — Military University of Technology.  
+**Interactive Attack Visualizer (GitHub Pages):** <https://drhl.github.io/p256-rho-kangaroo/>  
 **License:** MIT ([LICENSE](LICENSE))  
 **Supported Architectures:** Multi-arch NVIDIA CUDA `sm_86` (Ampere), `sm_89` (Ada Lovelace), `sm_90` (Hopper), `sm_100`/`sm_120` (Blackwell), plus a standalone C++20 CPU baseline & verification suite (`--cpu-only`).
 

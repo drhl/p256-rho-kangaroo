@@ -1,0 +1,2284 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="dark">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>NIST P-256 Pollard ρ &amp; Z/2 Kangaroo on NVIDIA Blackwell — Interactive Cryptanalysis Visualizer</title>
+<meta name="description" content="Interactive cryptanalysis visualizer and live 256-bit in-browser algebraic &amp; Kangaroo verifier for NIST P-256 (secp256r1) on NVIDIA Blackwell: 62-PTX radix-2^96 Montgomery reduction, P4 L2-cached multi-warp cooperative kernel (5.10 Gstep/s sustained, 4.31x over public baseline), Z/2 deferred-escape short-cycle law (455.67B steps), and verified 64-bit GPU key recoveries.">
+<style>
+  :root {
+    --font-sans: Inter, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+    --font-mono: "JetBrains Mono", "Fira Code", "Cascadia Code", ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+
+    --bg: #080d18;
+    --bg-elev: #0f172a;
+    --bg-card: #111c33;
+    --bg-card-alt: #16223d;
+    --bg-inset: #0a1120;
+    --border: rgba(148, 163, 184, 0.18);
+    --border-strong: rgba(148, 163, 184, 0.34);
+    --text: #f1f5f9;
+    --text-muted: #94a3b8;
+    --text-dim: #64748b;
+
+    --cyan: #22d3ee;
+    --cyan-bg: rgba(34, 211, 238, 0.14);
+    --violet: #a78bfa;
+    --violet-bg: rgba(167, 139, 250, 0.16);
+    --emerald: #34d399;
+    --emerald-bg: rgba(52, 211, 153, 0.16);
+    --amber: #fbbf24;
+    --amber-bg: rgba(251, 191, 36, 0.16);
+    --rose: #fb7185;
+    --rose-bg: rgba(251, 113, 133, 0.16);
+    --sky: #38bdf8;
+    --sky-bg: rgba(56, 189, 248, 0.16);
+    --orange: #fb923c;
+    --orange-bg: rgba(251, 146, 60, 0.16);
+
+    --shadow: 0 12px 32px rgba(2, 6, 23, 0.45);
+    --shadow-sm: 0 4px 14px rgba(2, 6, 23, 0.3);
+    --radius: 14px;
+    --radius-sm: 9px;
+  }
+
+  [data-theme="light"] {
+    --bg: #f4f7fb;
+    --bg-elev: #ffffff;
+    --bg-card: #ffffff;
+    --bg-card-alt: #f1f5f9;
+    --bg-inset: #e9eff7;
+    --border: rgba(15, 23, 42, 0.11);
+    --border-strong: rgba(15, 23, 42, 0.24);
+    --text: #0f172a;
+    --text-muted: #475569;
+    --text-dim: #64748b;
+
+    --cyan: #0891b2;
+    --cyan-bg: rgba(8, 145, 178, 0.12);
+    --violet: #7c3aed;
+    --violet-bg: rgba(124, 58, 237, 0.12);
+    --emerald: #059669;
+    --emerald-bg: rgba(5, 150, 105, 0.13);
+    --amber: #b45309;
+    --amber-bg: rgba(217, 119, 6, 0.14);
+    --rose: #e11d48;
+    --rose-bg: rgba(225, 29, 72, 0.12);
+    --sky: #0284c7;
+    --sky-bg: rgba(2, 132, 199, 0.13);
+    --orange: #ea580c;
+    --orange-bg: rgba(234, 88, 12, 0.13);
+
+    --shadow: 0 10px 28px rgba(15, 23, 42, 0.08);
+    --shadow-sm: 0 3px 10px rgba(15, 23, 42, 0.06);
+  }
+
+  * { box-sizing: border-box; }
+
+  html {
+    scroll-behavior: smooth;
+    background: var(--bg);
+    color: var(--text);
+    font-family: var(--font-sans);
+    line-height: 1.55;
+    -webkit-font-smoothing: antialiased;
+  }
+
+  body {
+    margin: 0;
+    background:
+      radial-gradient(1200px 520px at 14% -8%, rgba(34, 211, 238, 0.09), transparent 62%),
+      radial-gradient(960px 480px at 88% -6%, rgba(167, 139, 250, 0.09), transparent 60%),
+      var(--bg);
+    min-height: 100vh;
+  }
+
+  code {
+    font-family: var(--font-mono);
+    font-size: 0.87em;
+    background: color-mix(in srgb, var(--bg-inset) 85%, var(--border));
+    padding: 1px 5px;
+    border-radius: 5px;
+  }
+
+  /* Header / Nav */
+  .topbar {
+    position: sticky;
+    top: 0;
+    z-index: 60;
+    backdrop-filter: blur(14px);
+    -webkit-backdrop-filter: blur(14px);
+    background: color-mix(in srgb, var(--bg-elev) 84%, transparent);
+    border-bottom: 1px solid var(--border);
+  }
+
+  .topbar-inner {
+    max-width: 1260px;
+    margin: 0 auto;
+    padding: 12px 20px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 14px;
+    flex-wrap: wrap;
+  }
+
+  .brand {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    font-weight: 700;
+    font-size: 0.95rem;
+    letter-spacing: -0.01em;
+    color: var(--text);
+    text-decoration: none;
+  }
+
+  .brand-mark {
+    min-width: 40px;
+    height: 30px;
+    padding: 0 8px;
+    border-radius: 8px;
+    display: grid;
+    place-items: center;
+    background: linear-gradient(135deg, var(--cyan), var(--violet));
+    color: #08101e;
+    font-family: var(--font-mono);
+    font-weight: 800;
+    font-size: 0.74rem;
+  }
+
+  .nav-links {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    flex-wrap: wrap;
+  }
+
+  .nav-links a {
+    color: var(--text-muted);
+    text-decoration: none;
+    font-size: 0.83rem;
+    font-weight: 600;
+    padding: 6px 11px;
+    border-radius: 999px;
+    transition: background 0.18s, color 0.18s;
+  }
+
+  .nav-links a:hover {
+    background: var(--bg-card-alt);
+    color: var(--text);
+  }
+
+  .controls-bar {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+  }
+
+  .seg-toggle {
+    display: inline-flex;
+    padding: 3px;
+    border-radius: 999px;
+    background: var(--bg-inset);
+    border: 1px solid var(--border);
+  }
+
+  .seg-toggle button {
+    border: none;
+    background: transparent;
+    color: var(--text-muted);
+    font-family: var(--font-mono);
+    font-size: 0.76rem;
+    font-weight: 700;
+    padding: 5px 11px;
+    border-radius: 999px;
+    cursor: pointer;
+    transition: all 0.16s;
+  }
+
+  .seg-toggle button.active {
+    background: var(--cyan);
+    color: #06101c;
+  }
+
+  .icon-btn {
+    border: 1px solid var(--border);
+    background: var(--bg-card);
+    color: var(--text);
+    width: 34px;
+    height: 34px;
+    border-radius: 999px;
+    display: grid;
+    place-items: center;
+    cursor: pointer;
+    font-size: 0.95rem;
+    transition: border-color 0.16s, transform 0.16s;
+  }
+
+  .icon-btn:hover { border-color: var(--cyan); transform: translateY(-1px); }
+
+  /* Layout */
+  .container {
+    max-width: 1260px;
+    margin: 0 auto;
+    padding: 26px 20px 72px;
+  }
+
+  .hero { padding: 20px 0 22px; }
+
+  .eyebrow-row {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    flex-wrap: wrap;
+    margin-bottom: 14px;
+  }
+
+  .eyebrow {
+    display: inline-flex;
+    align-items: center;
+    gap: 7px;
+    font-family: var(--font-mono);
+    font-size: 0.75rem;
+    font-weight: 700;
+    letter-spacing: 0.04em;
+    text-transform: uppercase;
+    color: var(--cyan);
+    background: var(--cyan-bg);
+    border: 1px solid color-mix(in srgb, var(--cyan) 32%, transparent);
+    padding: 5px 12px;
+    border-radius: 999px;
+  }
+
+  .status-pill {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    font-family: var(--font-mono);
+    font-size: 0.74rem;
+    font-weight: 700;
+    color: var(--emerald);
+    background: var(--emerald-bg);
+    border: 1px solid color-mix(in srgb, var(--emerald) 38%, transparent);
+    padding: 5px 12px;
+    border-radius: 999px;
+  }
+
+  h1 {
+    margin: 0 0 12px;
+    font-size: clamp(1.7rem, 3.05vw, 2.44rem);
+    line-height: 1.16;
+    letter-spacing: -0.025em;
+    max-width: 1040px;
+  }
+
+  .hero-sub {
+    margin: 0 0 16px;
+    color: var(--text-muted);
+    font-size: 0.99rem;
+    max-width: 980px;
+  }
+
+  .meta-bar {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 10px;
+    align-items: center;
+    margin-bottom: 22px;
+    font-size: 0.84rem;
+    color: var(--text-muted);
+  }
+
+  .meta-link {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    color: var(--text);
+    text-decoration: none;
+    background: var(--bg-card);
+    border: 1px solid var(--border);
+    padding: 6px 12px;
+    border-radius: 999px;
+    font-weight: 600;
+    font-size: 0.81rem;
+    transition: border-color 0.16s, transform 0.16s;
+  }
+
+  .meta-link:hover { border-color: var(--cyan); transform: translateY(-1px); }
+
+  /* KPI Strip */
+  .kpi-grid {
+    display: grid;
+    grid-template-columns: repeat(5, minmax(0, 1fr));
+    gap: 14px;
+    margin-bottom: 30px;
+  }
+
+  .kpi-card {
+    background: var(--bg-card);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    padding: 15px 16px 14px;
+    box-shadow: var(--shadow-sm);
+    position: relative;
+    overflow: hidden;
+  }
+
+  .kpi-card.highlight {
+    border-color: color-mix(in srgb, var(--cyan) 50%, transparent);
+    background: linear-gradient(155deg, color-mix(in srgb, var(--cyan) 12%, var(--bg-card)), var(--bg-card));
+  }
+
+  .kpi-label {
+    font-size: 0.73rem;
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: 0.04em;
+    color: var(--text-muted);
+    margin-bottom: 6px;
+  }
+
+  .kpi-val {
+    font-family: var(--font-mono);
+    font-size: 1.24rem;
+    font-weight: 800;
+    color: var(--text);
+    line-height: 1.2;
+    margin-bottom: 6px;
+  }
+
+  .kpi-card.highlight .kpi-val { color: var(--cyan); }
+
+  .kpi-note {
+    font-size: 0.78rem;
+    color: var(--text-muted);
+    line-height: 1.38;
+  }
+
+  .badge {
+    display: inline-block;
+    font-family: var(--font-mono);
+    font-size: 0.72rem;
+    font-weight: 700;
+    padding: 2px 8px;
+    border-radius: 999px;
+    vertical-align: middle;
+  }
+
+  .badge-cyan { background: var(--cyan-bg); color: var(--cyan); }
+  .badge-emerald { background: var(--emerald-bg); color: var(--emerald); }
+  .badge-amber { background: var(--amber-bg); color: var(--amber); }
+  .badge-rose { background: var(--rose-bg); color: var(--rose); }
+  .badge-violet { background: var(--violet-bg); color: var(--violet); }
+  .badge-sky { background: var(--sky-bg); color: var(--sky); }
+  .badge-orange { background: var(--orange-bg); color: var(--orange); }
+
+  /* Modules */
+  section.module {
+    background: var(--bg-card);
+    border: 1px solid var(--border);
+    border-radius: 18px;
+    padding: 24px 26px 26px;
+    margin-bottom: 26px;
+    box-shadow: var(--shadow);
+  }
+
+  .module-head {
+    display: flex;
+    justify-content: space-between;
+    align-items: flex-start;
+    gap: 16px;
+    flex-wrap: wrap;
+    margin-bottom: 18px;
+    padding-bottom: 15px;
+    border-bottom: 1px solid var(--border);
+  }
+
+  .module-num {
+    font-family: var(--font-mono);
+    font-size: 0.74rem;
+    font-weight: 800;
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
+    color: var(--cyan);
+    margin-bottom: 4px;
+  }
+
+  .module-head h2 {
+    margin: 0 0 6px;
+    font-size: 1.38rem;
+    letter-spacing: -0.02em;
+  }
+
+  .module-desc {
+    margin: 0;
+    color: var(--text-muted);
+    font-size: 0.92rem;
+    max-width: 880px;
+  }
+
+  /* Buttons & Pills */
+  .btn {
+    border: 1px solid var(--border-strong);
+    background: var(--bg-card-alt);
+    color: var(--text);
+    font-family: var(--font-sans);
+    font-size: 0.83rem;
+    font-weight: 600;
+    padding: 8px 14px;
+    border-radius: var(--radius-sm);
+    cursor: pointer;
+    transition: all 0.16s;
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+  }
+
+  .btn:hover { border-color: var(--cyan); transform: translateY(-1px); }
+  .btn-primary { background: var(--cyan); color: #06101c; border-color: transparent; font-weight: 700; }
+  .btn-primary:hover { filter: brightness(1.08); color: #06101c; }
+  .btn-emerald { background: var(--emerald); color: #061510; border-color: transparent; font-weight: 700; }
+  .btn-emerald:hover { filter: brightness(1.08); color: #061510; }
+  .btn-sm { padding: 5px 10px; font-size: 0.78rem; }
+
+  .pill-row { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 14px; }
+
+  .pill {
+    border: 1px solid var(--border);
+    background: var(--bg-inset);
+    color: var(--text-muted);
+    font-size: 0.8rem;
+    font-weight: 600;
+    padding: 7px 12px;
+    border-radius: 10px;
+    cursor: pointer;
+    transition: all 0.16s;
+  }
+
+  .pill:hover { border-color: var(--border-strong); color: var(--text); }
+  .pill.active { background: var(--cyan-bg); border-color: var(--cyan); color: var(--cyan); }
+
+  .mono { font-family: var(--font-mono); }
+
+  .eq-box {
+    background: var(--bg-inset);
+    border: 1px solid var(--border);
+    border-radius: var(--radius-sm);
+    padding: 12px 15px;
+    font-family: var(--font-mono);
+    font-size: 0.82rem;
+    line-height: 1.6;
+    overflow-x: auto;
+  }
+
+  .subcard {
+    background: var(--bg-inset);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    padding: 16px 18px;
+  }
+
+  .subcard h3 { margin: 0 0 8px; font-size: 0.99rem; letter-spacing: -0.01em; }
+
+  .two-col { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px; }
+  .three-col { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 14px; }
+
+  /* Module 1: 16-Limb 96-96-64 Reducer Stepper */
+  .phase-strip {
+    display: grid;
+    grid-template-columns: 1.2fr 3.6fr 1.6fr;
+    gap: 8px;
+    margin-bottom: 10px;
+  }
+
+  .phase-tag {
+    font-family: var(--font-mono);
+    font-size: 0.72rem;
+    font-weight: 700;
+    text-align: center;
+    padding: 5px 8px;
+    border-radius: 7px;
+    border: 1px solid var(--border);
+  }
+
+  .phase-tag.p1 { background: var(--cyan-bg); color: var(--cyan); border-color: color-mix(in srgb, var(--cyan) 35%, transparent); }
+  .phase-tag.p2 { background: var(--violet-bg); color: var(--violet); border-color: color-mix(in srgb, var(--violet) 35%, transparent); }
+  .phase-tag.p3 { background: var(--emerald-bg); color: var(--emerald); border-color: color-mix(in srgb, var(--emerald) 35%, transparent); }
+
+  .stepper-track {
+    display: grid;
+    grid-template-columns: repeat(5, minmax(0, 1fr));
+    gap: 7px;
+    margin-bottom: 16px;
+  }
+
+  .step-btn {
+    border: 1px solid var(--border);
+    background: var(--bg-inset);
+    color: var(--text-muted);
+    padding: 8px 6px;
+    border-radius: 9px;
+    cursor: pointer;
+    text-align: center;
+    transition: all 0.16s;
+  }
+
+  .step-btn .st-top { display: block; font-family: var(--font-mono); font-size: 0.74rem; font-weight: 800; }
+  .step-btn .st-sub { display: block; font-size: 0.69rem; margin-top: 2px; opacity: 0.88; }
+  .step-btn:hover { border-color: var(--border-strong); color: var(--text); }
+  .step-btn.active {
+    background: var(--cyan-bg);
+    border-color: var(--cyan);
+    color: var(--text);
+    box-shadow: 0 0 0 1px color-mix(in srgb, var(--cyan) 40%, transparent);
+  }
+  .step-btn.active .st-top { color: var(--cyan); }
+
+  .trail-grid {
+    display: grid;
+    grid-template-columns: minmax(0, 1.32fr) minmax(0, 1fr);
+    gap: 18px;
+    align-items: start;
+  }
+
+  .matrices-stage {
+    background: var(--bg-inset);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    padding: 16px;
+  }
+
+  .limb-grid {
+    display: grid;
+    grid-template-columns: repeat(9, minmax(36px, 1fr));
+    gap: 5px;
+    padding: 8px;
+    background: var(--bg-card);
+    border: 1px solid var(--border);
+    border-radius: 10px;
+  }
+
+  .limb-cell {
+    border-radius: 7px;
+    border: 1px solid var(--border);
+    background: var(--bg-inset);
+    color: var(--text-dim);
+    font-family: var(--font-mono);
+    font-size: 0.73rem;
+    font-weight: 700;
+    height: 52px;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    cursor: pointer;
+    transition: transform 0.13s, border-color 0.13s, box-shadow 0.13s;
+    line-height: 1.1;
+    padding: 2px;
+  }
+
+  .limb-cell:hover { transform: scale(1.06); z-index: 2; border-color: var(--text); }
+  .limb-cell.selected { box-shadow: 0 0 0 2px var(--text); z-index: 3; }
+  .limb-cell .c-sub { font-size: 0.57rem; font-weight: 800; margin-top: 2px; opacity: 0.92; }
+
+  .c-pivot { background: var(--orange-bg); border-color: var(--orange); color: var(--orange); }
+  .c-accum { background: var(--cyan-bg); border-color: var(--cyan); color: var(--cyan); }
+  .c-carry { background: var(--amber-bg); border-color: var(--amber); color: var(--amber); }
+  .c-out { background: var(--emerald-bg); border-color: var(--emerald); color: var(--emerald); }
+  .c-ret { background: var(--bg-inset); border: 1px dashed var(--border-strong); color: var(--text-dim); opacity: 0.58; }
+  .c-violet { background: var(--violet-bg); border-color: var(--violet); color: var(--violet); }
+  .c-rose { background: var(--rose-bg); border-color: var(--rose); color: var(--rose); }
+  .c-sky { background: var(--sky-bg); border-color: var(--sky); color: var(--sky); }
+
+  .legend-bar {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 10px;
+    margin-top: 12px;
+    padding-top: 10px;
+    border-top: 1px solid var(--border);
+    font-size: 0.75rem;
+    color: var(--text-muted);
+  }
+
+  .legend-item { display: inline-flex; align-items: center; gap: 6px; }
+  .swatch { width: 11px; height: 11px; border-radius: 3px; display: inline-block; }
+
+  /* SMEM / Cache Bars */
+  .bitbar-wrap {
+    display: flex;
+    gap: 3px;
+    margin: 10px 0 6px;
+    height: 36px;
+    border-radius: 8px;
+    overflow: hidden;
+    background: var(--bg-card);
+    padding: 3px;
+    border: 1px solid var(--border);
+  }
+
+  .bit-lane {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    border-radius: 5px;
+    font-family: var(--font-mono);
+    font-size: 0.68rem;
+    font-weight: 800;
+    line-height: 1.05;
+    white-space: nowrap;
+    overflow: hidden;
+  }
+
+  /* Architecture Pipeline Cards */
+  .pipeline-flow {
+    display: grid;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: 10px;
+    margin: 14px 0;
+    align-items: stretch;
+  }
+
+  .pipe-stage {
+    background: var(--bg-inset);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    padding: 13px 13px;
+    cursor: pointer;
+    transition: all 0.16s;
+    display: flex;
+    flex-direction: column;
+    justify-content: space-between;
+  }
+
+  .pipe-stage:hover { border-color: var(--border-strong); transform: translateY(-1px); }
+  .pipe-stage.active {
+    border-color: var(--cyan);
+    box-shadow: 0 0 0 1px color-mix(in srgb, var(--cyan) 42%, transparent);
+    background: color-mix(in srgb, var(--cyan) 7%, var(--bg-inset));
+  }
+
+  .pipe-title { font-family: var(--font-mono); font-size: 0.78rem; font-weight: 800; margin-bottom: 5px; }
+  .pipe-body { font-size: 0.76rem; color: var(--text-muted); line-height: 1.38; }
+
+  /* Cycle Diagram Box */
+  .cycle-diagram {
+    display: grid;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: 8px;
+    margin: 12px 0;
+  }
+
+  .cycle-node {
+    background: var(--bg-card);
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    padding: 10px;
+    text-align: center;
+    font-family: var(--font-mono);
+    font-size: 0.75rem;
+  }
+
+  /* Charts & Tables */
+  .chart-card {
+    background: var(--bg-inset);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    padding: 16px 18px;
+    margin-bottom: 16px;
+  }
+
+  .log-bar-row {
+    display: grid;
+    grid-template-columns: 215px 1fr 135px;
+    gap: 12px;
+    align-items: center;
+    margin-bottom: 9px;
+  }
+
+  .log-bar-label { font-size: 0.81rem; font-weight: 600; color: var(--text); }
+  .log-bar-val { font-family: var(--font-mono); font-size: 0.79rem; font-weight: 700; text-align: right; }
+
+  .bar-track {
+    height: 11px;
+    border-radius: 999px;
+    background: var(--bg-card);
+    border: 1px solid var(--border);
+    overflow: hidden;
+  }
+
+  .bar-fill { height: 100%; border-radius: 999px; transition: width 0.35s ease; }
+
+  .data-table {
+    width: 100%;
+    border-collapse: collapse;
+    font-size: 0.82rem;
+  }
+
+  .data-table th, .data-table td {
+    padding: 9px 10px;
+    text-align: left;
+    border-bottom: 1px solid var(--border);
+  }
+
+  .data-table th {
+    font-family: var(--font-mono);
+    font-size: 0.72rem;
+    text-transform: uppercase;
+    letter-spacing: 0.04em;
+    color: var(--text-muted);
+    background: var(--bg-inset);
+  }
+
+  .data-table tr.row-highlight { background: color-mix(in srgb, var(--cyan) 9%, transparent); }
+  .data-table tr.row-highlight td { font-weight: 700; }
+
+  .callout {
+    margin-top: 16px;
+    padding: 14px 16px;
+    border-radius: var(--radius-sm);
+    border: 1px solid color-mix(in srgb, var(--emerald) 38%, transparent);
+    background: color-mix(in srgb, var(--emerald) 8%, var(--bg-inset));
+    font-size: 0.86rem;
+    color: var(--text-muted);
+  }
+
+  .callout strong { color: var(--text); }
+
+  footer {
+    text-align: center;
+    color: var(--text-dim);
+    font-size: 0.81rem;
+    padding-top: 16px;
+    border-top: 1px solid var(--border);
+  }
+
+  footer a { color: var(--cyan); text-decoration: none; }
+  footer a:hover { text-decoration: underline; }
+
+  @media (max-width: 1100px) {
+    .kpi-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+    .trail-grid, .three-col { grid-template-columns: 1fr; }
+    .pipeline-flow { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    .stepper-track { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+    .phase-strip { grid-template-columns: 1fr; }
+  }
+
+  @media (max-width: 780px) {
+    .kpi-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    .two-col, .pipeline-flow, .cycle-diagram { grid-template-columns: 1fr; }
+    .log-bar-row { grid-template-columns: 140px 1fr 100px; }
+    section.module { padding: 18px 15px 20px; }
+    .limb-grid { grid-template-columns: repeat(6, minmax(30px, 1fr)); }
+  }
+</style>
+</head>
+<body>
+
+<header class="topbar">
+  <div class="topbar-inner">
+    <a class="brand" href="#top">
+      <span class="brand-mark">P256</span>
+      <span data-i18n="brandTitle">NIST P-256 · Radix-2⁹⁶ &amp; Blackwell P4</span>
+    </a>
+
+    <nav class="nav-links" aria-label="Sections">
+      <a href="#mod1" data-i18n="nav1">01 Radix-2⁹⁶ Math</a>
+      <a href="#mod2" data-i18n="nav2">02 Blackwell P4</a>
+      <a href="#mod3" data-i18n="nav3">03 Z/2 Cycles</a>
+      <a href="#mod4" data-i18n="nav4">04 Kangaroo &amp; Bounds</a>
+    </nav>
+
+    <div class="controls-bar">
+      <div class="seg-toggle" role="group" aria-label="Language">
+        <button id="langEnBtn" class="active" type="button">EN</button>
+        <button id="langPlBtn" type="button">PL</button>
+      </div>
+      <button id="themeBtn" class="icon-btn" type="button" title="Toggle Dark/Light">☀</button>
+    </div>
+  </div>
+</header>
+
+<main id="top" class="container">
+
+  <!-- HERO -->
+  <section class="hero">
+    <div class="eyebrow-row">
+      <span class="eyebrow" data-i18n="heroEyebrow">NIST P-256 (secp256r1) · Parallel Pollard ρ &amp; Z/2 Kangaroo · NVIDIA Blackwell</span>
+      <span id="katBadge" class="status-pill">Running Live 256-Bit P-256 KATs...</span>
+    </div>
+    <h1 data-i18n="heroTitle">Radix-2<sup>96</sup> Block Montgomery Reduction, L2-Resident Multi-Warp Inversion, and Z/2 Short-Cycle Dynamics for NIST P-256 Pollard &rho; on Blackwell</h1>
+    <p class="hero-sub" data-i18n="heroSub">
+      Interactive cryptanalysis visualizer and live 256-bit <code>BigInt</code> verifier accompanying our NIST P-256 study: a 62-instruction branchless PTX three-block (<code>96-96-64</code>) Montgomery reducer exploiting <code>&minus;p<sub>256</sub><sup>&minus;1</sup> &equiv; 1 (mod 2<sup>96</sup>)</code>, a four-warp L2-cached cooperative kernel (<code>P4</code>) resolving 256-bit DRAM and shared-memory barrier walls, a deferred-escape <code>Z/2</code> short-cycle law validated across 455.67 billion live steps, and live GPU Kangaroo key recoveries updating partial-key-exposure bounds.
+    </p>
+
+    <div class="meta-bar">
+      <a class="meta-link" href="https://github.com/drhl/p256-rho-kangaroo" target="_blank" rel="noopener">GitHub Repository</a>
+      <a class="meta-link" href="https://github.com/drhl/p256-rho-kangaroo/blob/main/results/SHA256SUMS" target="_blank" rel="noopener"><code>SHA256SUMS</code> (15/15 JSONs)</a>
+      <a class="meta-link" href="https://github.com/drhl/p256-rho-kangaroo/blob/main/scripts/verify_paper_tables.py" target="_blank" rel="noopener"><code>verify_paper_tables.py</code></a>
+      <span data-i18n="authorsMeta"><strong>Authors:</strong> M. Glet &amp; K. Kaczyński (Military University of Technology, Warsaw)</span>
+    </div>
+
+    <div class="kpi-grid">
+      <div class="kpi-card highlight">
+        <div class="kpi-label" data-i18n="kpi1Label">Sustained P4-Prod (300 s)</div>
+        <div class="kpi-val">5.096 Gstep/s</div>
+        <div class="kpi-note" data-i18n="kpi1Note"><span class="badge badge-cyan">16.99 Mstep/s/W</span> @ 300.0 W · bare <code>P4-16</code> reaches <strong>5.523 Gstep/s</strong> (8 s)</div>
+      </div>
+      <div class="kpi-card">
+        <div class="kpi-label" data-i18n="kpi2Label">vs. Buran–Nguyen [BN26]</div>
+        <div class="kpi-val">4.31&times; / 3.38&times;</div>
+        <div class="kpi-note" data-i18n="kpi2Note"><span class="badge badge-emerald">4.31&times;</span> same-GPU rate &amp; perf/W (vs. 1.183) · <strong>3.12&times;–3.38&times;</strong> vs. 600 W server</div>
+      </div>
+      <div class="kpi-card">
+        <div class="kpi-label" data-i18n="kpi3Label">Radix-2⁹⁶ Engine</div>
+        <div class="kpi-val">62 PTX · 0 B</div>
+        <div class="kpi-note" data-i18n="kpi3Note">0 reduction <code>IMAD</code>s · 0 B spills (<code>sm_86/89/120</code>) · <span class="badge badge-violet">+12.8%</span> GPU / <strong>1.27&times;</strong> CPU</div>
+      </div>
+      <div class="kpi-card">
+        <div class="kpi-label" data-i18n="kpi4Label">Z/2 Cycle Law Audit</div>
+        <div class="kpi-val">455.67 B steps</div>
+        <div class="kpi-note" data-i18n="kpi4Note"><code>0</code> 3-cycles · <code>&chi;² = 5.49</code> (<code>p = 0.241</code>) · <span class="badge badge-amber">9&times;</span> alternating 4-cycles vs. Z/6</div>
+      </div>
+      <div class="kpi-card">
+        <div class="kpi-label" data-i18n="kpi5Label">Live GPU Z/2 Kangaroo</div>
+        <div class="kpi-val">50/50 + 6&times;64b</div>
+        <div class="kpi-note" data-i18n="kpi5Note">56-bit <code>c&#772; = 1.518</code> · 64-bit solve in <strong>1.41 s</strong> · 104-bit leak &approx; <strong>1 week</strong> (2 GPUs)</div>
+      </div>
+    </div>
+  </section>
+
+  <!-- MODULE 1: ALGEBRAIC AUDIT & RADIX-2^96 BLOCK MONTGOMERY -->
+  <section id="mod1" class="module">
+    <div class="module-head">
+      <div>
+        <div class="module-num" data-i18n="m1Num">MODULE 01 · PROPOSITIONS 1 &amp; 2 (ALGEBRA &amp; 62-PTX RADIX-2⁹⁶ MONTGOMERY)</div>
+        <h2 data-i18n="m1Title">Interactive 96-96-64 Block Montgomery Stepper &amp; Live 256-Bit BigInt Verifier</h2>
+        <p class="module-desc" data-i18n="m1Desc">
+          Because <code>p<sub>256</sub> = 2<sup>256</sup> &minus; 2<sup>224</sup> + 2<sup>192</sup> + 2<sup>96</sup> &minus; 1</code> ends in three all-ones 32-bit limbs, it satisfies <code>&minus;p<sub>256</sub><sup>&minus;1</sup> &equiv; 1 (mod 2<sup>96</sup>)</code>. Step through our zero-<code>IMAD</code> 4-stage reduction (62 PTX vs. 106 PTX Solinas), click any 32-bit limb, and verify both the reducer and our in-domain <code>255S+12M</code> Fermat inversion live in JavaScript!
+        </p>
+      </div>
+      <div style="display:flex;gap:7px;flex-wrap:wrap;">
+        <button id="m1PrevBtn" class="btn btn-sm" type="button">&larr; <span data-i18n="prev">Prev</span></button>
+        <button id="m1NextBtn" class="btn btn-primary btn-sm" type="button"><span data-i18n="next">Next</span> &rarr;</button>
+        <button id="m1PlayBtn" class="btn btn-sm" type="button">&#9654; <span data-i18n="autoplay">Auto</span></button>
+      </div>
+    </div>
+
+    <div class="phase-strip">
+      <div class="phase-tag p1" data-i18n="m1P1">512-BIT PRODUCT T (64-PROD MUL / 36-PROD SQR)</div>
+      <div class="phase-tag p2" data-i18n="m1P2">3-BLOCK ZERO-IMAD REDUCTION (96b + 96b + 64b = 52 PTX)</div>
+      <div class="phase-tag p3" data-i18n="m1P3">CARRY-FREE FOLD (10 PTX) &amp; IN-DOMAIN 255S+12M INV</div>
+    </div>
+
+    <div id="m1Stepper" class="stepper-track"></div>
+
+    <div class="trail-grid">
+      <div class="matrices-stage">
+        <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:10px;">
+          <div id="m1MatrixHeading" class="mono" style="font-size:0.84rem;font-weight:800;"></div>
+          <span class="badge badge-cyan" id="m1PtxBadge"></span>
+        </div>
+        <div id="m1LimbGrid" class="limb-grid"></div>
+        <div id="m1Legend" class="legend-bar"></div>
+      </div>
+
+      <div style="display:flex;flex-direction:column;gap:13px;">
+        <div id="m1DetailCard" class="subcard"></div>
+        <div id="m1InspectorCard" class="subcard"></div>
+      </div>
+    </div>
+
+    <!-- Live In-Browser BigInt Arithmetic & Algebraic Labs -->
+    <div class="two-col" style="margin-top:16px;">
+      <div class="subcard">
+        <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:8px;">
+          <h3 style="margin:0;" data-i18n="liveMontTitle">Live 256-Bit BigInt: 96-96-64 Reducer &amp; 255S+12M Inversion</h3>
+          <div style="display:flex;gap:6px;flex-wrap:wrap;">
+            <button id="runMontRandBtn" class="btn btn-primary btn-sm" type="button" data-i18n="btnMontRand">Random 512b T</button>
+            <button id="runMontMaxBtn" class="btn btn-sm" type="button">T = 2⁵¹²&minus;1</button>
+            <button id="runFermatBtn" class="btn btn-emerald btn-sm" type="button">255S+12M Inv</button>
+          </div>
+        </div>
+        <p style="margin:0 0 10px;font-size:0.82rem;color:var(--text-muted);" data-i18n="liveMontDesc">
+          Executes Proposition 2 (Steps 1–4) and Eq. (5) (<code>31S+7M + 224S+5M</code>) directly in JavaScript <code>BigInt</code>, auditing exact divisibility by <code>2<sup>96</sup>/2<sup>192</sup>/2<sup>256</sup></code>, carry bound <code>c<sub>t</sub> &in; {0,1}</code>, and Montgomery congruence.
+        </p>
+        <div id="liveMontOut" class="eq-box"></div>
+      </div>
+
+      <div class="subcard">
+        <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:8px;">
+          <h3 style="margin:0;" data-i18n="algTableTitle">Proposition 1 · secp256r1 vs. secp256k1 Invariants</h3>
+          <span class="badge badge-violet">9-Node Pratt CM Cert</span>
+        </div>
+        <div style="overflow-x:auto;">
+          <table class="data-table" id="algCompareTable"></table>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- MODULE 2: BLACKWELL P4 MICROARCHITECTURE & BENCHMARKS -->
+  <section id="mod2" class="module">
+    <div class="module-head">
+      <div>
+        <div class="module-num" data-i18n="m2Num">MODULE 02 · BLACKWELL (sm_120) ROOFLINE DIAGNOSIS, P4 KERNEL &amp; 1:1 BENCHMARKS</div>
+        <h2 data-i18n="m2Title">From DRAM Wall &amp; SMEM Barrier Starvation to Four-Warp L2-Cached Cooperation</h2>
+        <p class="module-desc" data-i18n="m2Desc">
+          Click any architecture stage (<code>P0</code>–<code>P4-Prod</code>) to inspect its Nsight Compute Roofline counters and <code>128 MiB</code> L2 working-set footprint. Below, switch between the 34-variant ablation, 300 s thermal burn-in &amp; same-GPU 1:1 Buran–Nguyen comparison (<code>4.31&times;</code>), cross-GPU RTX 5090 Laptop replication (<code>&rho; = 0.972</code>), and symmetric x86-64 BMI2+ADX CPU controls.
+        </p>
+      </div>
+    </div>
+
+    <div id="archStageFlow" class="pipeline-flow"></div>
+
+    <div class="two-col" style="margin-bottom:16px;">
+      <div class="subcard" id="archDetailCard"></div>
+      <div class="subcard">
+        <h3 style="margin:0 0 10px;" data-i18n="ncuBarsTitle">Nsight Compute Hardware Counters &amp; 128 MiB L2 Working Set</h3>
+        <div id="ncuMetricsBars"></div>
+        <div id="l2ResidencyBox" class="eq-box" style="margin-top:10px;"></div>
+      </div>
+    </div>
+
+    <!-- P4 4-SMSP Shared Memory Strip -->
+    <div class="subcard" style="margin-bottom:16px;">
+      <div style="display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;margin-bottom:6px;">
+        <h3 style="margin:0;" data-i18n="smemMapTitle">P4 4-SMSP Cooperative Inversion Layout (512 thr/SM · K<sub>inv</sub> = 4 · G<sub>thr</sub> = 4 · 28.0 KiB SMEM)</h3>
+        <span class="badge badge-emerald">0 Load Bank Conflicts · 0 B Local Spills</span>
+      </div>
+      <div id="smemBarWrap" class="bitbar-wrap"></div>
+      <div id="smemFormulaBox" class="eq-box" style="margin-top:8px;"></div>
+    </div>
+
+    <!-- Interactive Benchmark Switcher -->
+    <div id="benchTabPills" class="pill-row"></div>
+    <div class="chart-card" id="benchBarsCard"></div>
+    <div style="overflow-x:auto;">
+      <table class="data-table" id="benchDataTable"></table>
+    </div>
+  </section>
+
+  <!-- MODULE 3: STATELESS DEFERRED-ESCAPE Z/2 SHORT-CYCLE THEORY -->
+  <section id="mod3" class="module">
+    <div class="module-head">
+      <div>
+        <div class="module-num" data-i18n="m3Num">MODULE 03 · PROPOSITION 3 &amp; THEOREM 1 (DEFERRED-ESCAPE Z/2 SHORT-CYCLE LAW)</div>
+        <h2 data-i18n="m3Title">Negation-Map Trap Law, 455.67B-Step Validation &amp; Live Quotient-Walk Simulator</h2>
+        <p class="module-desc" data-i18n="m3Desc">
+          Canonicalizing <code>{P, &minus;P}</code> via even <code>y&#771;</code> halves the search space (<code>&radic;2</code> speedup) but creates fruitless cycles. Explore our stateless deferred-escape Markov chain, dial <code>K</code> and <code>d</code> to compute exact trail-abort probabilities vs. 455.67 billion live GPU steps, and run a real small-prime curve <code>Z/2</code> walk live in your browser!
+        </p>
+      </div>
+    </div>
+
+    <!-- Cycle mechanism diagram -->
+    <div class="cycle-diagram" id="cycleMechanismGrid"></div>
+
+    <div class="two-col" style="margin-bottom:16px;">
+      <!-- Interactive K & d Calculator -->
+      <div class="subcard">
+        <h3 style="margin:0 0 10px;" data-i18n="kdCalcTitle">Interactive K &amp; d Sizing Calculator (Theorem 1, Eqs. 7–8)</h3>
+        <div style="margin-bottom:8px;font-size:0.79rem;color:var(--text-muted);" data-i18n="selectKLabel">Step-table size <code>K</code> (<code>N<sub>esc</sub> = 32</code>):</div>
+        <div id="kSelectPills" class="pill-row" style="margin-bottom:10px;"></div>
+        <div style="margin-bottom:8px;font-size:0.79rem;color:var(--text-muted);" data-i18n="selectDLabel">Distinguished-point mask <code>d</code> (<code>&theta; = 2<sup>&minus;d</sup></code>):</div>
+        <div id="dSelectPills" class="pill-row" style="margin-bottom:10px;"></div>
+        <div id="kdCalcOut" class="eq-box"></div>
+      </div>
+
+      <!-- Live Toy-Curve Z/2 Walk Simulator -->
+      <div class="subcard">
+        <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:8px;">
+          <h3 style="margin:0;" data-i18n="simTitle">Live In-Browser Toy-Curve Z/2 Quotient-Walk Simulator</h3>
+          <div style="display:flex;gap:6px;flex-wrap:wrap;">
+            <button id="runSimNoEscBtn" class="btn btn-sm" type="button" data-i18n="btnNoEsc">Without Escape</button>
+            <button id="runSimWithEscBtn" class="btn btn-emerald btn-sm" type="button" data-i18n="btnWithEsc">With Deferred Escape</button>
+          </div>
+        </div>
+        <p style="margin:0 0 10px;font-size:0.82rem;color:var(--text-muted);" data-i18n="simDesc">
+          Runs 250 real elliptic-curve walks on <code>E/F<sub>2⁶¹&minus;1</sub>: y² = x³ &minus; 3x + 7</code> (<code>K = 16</code>, <code>N<sub>esc</sub> = 8</code>, canonical <code>even(y)</code>) — visually contrasting immediate 2-cycle collapse vs. 100% primary 2-cycle elimination, zero 3-cycles, and exact Theorem 1 alternating 4-cycle &amp; secondary escape 2-cycle counts.
+        </p>
+        <div id="simWalkOut" class="eq-box"></div>
+      </div>
+    </div>
+
+    <div style="overflow-x:auto;margin-bottom:12px;">
+      <table class="data-table" id="kSweepTable"></table>
+    </div>
+    <div id="remarkShardBox" class="eq-box"></div>
+  </section>
+
+  <!-- MODULE 4: LIVE GPU KANGAROO, [k]G=Q VERIFIER & SECURITY BOUNDS -->
+  <section id="mod4" class="module">
+    <div class="module-head">
+      <div>
+        <div class="module-num" data-i18n="m4Num">MODULE 04 · LIVE GPU Z/2 KANGAROO, [k]G = Q VERIFIER &amp; ADVERSARY-TIERED SECURITY</div>
+        <h2 data-i18n="m4Title">Live 256-Bit [k]G = Q Key Verifier &amp; Partial-Key-Exposure Frontier Calculator</h2>
+        <p class="module-desc" data-i18n="m4Desc">
+          Independently verify all 5 distinct archived 64-bit NIST P-256 keys recovered by our GPU Kangaroo solver using real 256-bit Jacobian scalar multiplication in JavaScript, then explore adversary-tiered partial-key-exposure bounds (64–136 unknown bits) and full 256-bit classical &amp; post-quantum margins.
+        </p>
+      </div>
+    </div>
+
+    <!-- Live 256-bit [k]G == Q Verifier -->
+    <div class="subcard" style="margin-bottom:16px;">
+      <div style="display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;margin-bottom:10px;">
+        <div>
+          <h3 style="margin:0 0 3px;" data-i18n="kgVerifyTitle">Live In-Browser 256-Bit NIST P-256 [k]G = Q Verifier (Real Archived GPU Solves)</h3>
+          <p style="margin:0;font-size:0.82rem;color:var(--text-muted);" data-i18n="kgVerifyDesc">
+            Computes full 256-bit NIST P-256 scalar multiplication <code>[k]G</code> against FIPS 186-4 generator <code>G</code> and checks bit-for-bit equality against archived <code>(q_x, q_y)</code> coordinates from <code>p256_rtx5090_laptop_kangaroo_64b.json</code> (Trial 0 also solved on 300 W Max-Q in 1.409 s).
+          </p>
+        </div>
+        <button id="verifyAllKeysBtn" class="btn btn-emerald btn-sm" type="button" data-i18n="btnVerifyAllKeys">Verify All 5 Archived 64-Bit Keys Live!</button>
+      </div>
+      <div id="kgVerifyOut" class="eq-box" style="margin-bottom:12px;"></div>
+      <div style="overflow-x:auto;">
+        <table class="data-table" id="kangarooSummaryTable"></table>
+      </div>
+    </div>
+
+    <!-- Interactive Adversary-Tiered Partial-Key-Exposure Calculator -->
+    <div class="subcard" style="margin-bottom:16px;">
+      <div style="display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;margin-bottom:10px;">
+        <div>
+          <h3 style="margin:0 0 3px;" data-i18n="secCalcTitle">Interactive Adversary-Tiered Partial-Key-Exposure Calculator (W = 2<sup>L</sup>)</h3>
+          <p style="margin:0;font-size:0.82rem;color:var(--text-muted);" data-i18n="secCalcDesc">
+            Computes live expected <code>Z/2</code> Kangaroo steps (ideal <code>1.36&radic;W</code> vs. empirical 56-bit mean <code>1.518&radic;W</code>), wall-clock time, DP tail overhead, and board energy on 300 W RTX PRO 6000 Blackwell Max-Q GPUs.
+          </p>
+        </div>
+        <div class="seg-toggle">
+          <button id="rateSustBtn" class="active" type="button" data-i18n="rateSust">Sustained 5.096 Gstep/s</button>
+          <button id="ratePeakBtn" type="button" data-i18n="ratePeak">Peak 5.523 Gstep/s</button>
+        </div>
+      </div>
+
+      <div style="margin-bottom:8px;font-size:0.79rem;color:var(--text-muted);" data-i18n="selectLLabel">Unknown contiguous key bits <code>L</code>:</div>
+      <div id="lBitsPills" class="pill-row" style="margin-bottom:10px;"></div>
+      <div style="margin-bottom:8px;font-size:0.79rem;color:var(--text-muted);" data-i18n="selectGpuLabel">Adversary GPU budget (300 W Blackwell Max-Q cards):</div>
+      <div id="gpuCountPills" class="pill-row" style="margin-bottom:10px;"></div>
+
+      <div id="secCalcOut" class="eq-box" style="margin-bottom:12px;"></div>
+      <div style="overflow-x:auto;">
+        <table class="data-table" id="fullSecTable"></table>
+      </div>
+    </div>
+
+    <div class="callout" id="securityCallout"></div>
+  </section>
+
+  <footer>
+    <span data-i18n="footerText">
+      Standalone interactive explainer (100% offline, zero external JS/CSS) · All metrics verified against 15 SHA-256 archived JSONs &amp; <code>verify_paper_tables.py</code> ·
+    </span>
+    <a href="https://github.com/drhl/p256-rho-kangaroo" target="_blank" rel="noopener">github.com/drhl/p256-rho-kangaroo</a>
+  </footer>
+
+</main>
+
+<script>
+(function () {
+  "use strict";
+
+  /* =========================================================================
+   * 1. REAL 256-BIT NIST P-256 ARITHMETIC IN JAVASCRIPT BigInt
+   *    Exact mirror of src/field/fe_p256_mont.cuh & scripts/verify_kangaroo_keys.py
+   * ========================================================================= */
+  const P256 = (1n << 256n) - (1n << 224n) + (1n << 192n) + (1n << 96n) - 1n;
+  const B256 = 0x5ac635d8aa3a93e7b3ebbd55769886bc651d06b0cc53b0f63bce3c3e27d2604bn;
+  const N256 = 0xffffffff00000000ffffffffffffffffbce6faada7179e84f3b9cac2fc632551n;
+  const GX   = 0x6b17d1f2e12c4247f8bce6e563a440f277037d812deb33a0f4a13945d898c296n;
+  const GY   = 0x4fe342e2fe1a7f9b8ee7eb4a7c0f9e162bce33576b315ececbb6406837bf51f5n;
+
+  const M64  = (1n << 64n) - 1n;
+  const M96  = (1n << 96n) - 1n;
+  const M256 = (1n << 256n) - 1n;
+  const C256 = (1n << 256n) - P256; // 2^256 - p_256
+  const R256 = (1n << 256n) % P256;
+  const R2_256 = (R256 * R256) % P256;
+
+  function modP(x) { const r = x % P256; return r < 0n ? r + P256 : r; }
+
+  // Exact Proposition 2: 4-step 96-96-64 Block Montgomery Reduction
+  function montReduce96Trace(T) {
+    const Q1 = T & M96;
+    const s1 = T + Q1 * P256;
+    const div1 = (s1 & M96) === 0n;
+    const T1 = s1 >> 96n;
+
+    const Q2 = T1 & M96;
+    const s2 = T1 + Q2 * P256;
+    const div2 = (s2 & M96) === 0n;
+    const T2 = s2 >> 96n;
+
+    const Q3 = T2 & M64;
+    const s3 = T2 + Q3 * P256;
+    const div3 = (s3 & M64) === 0n;
+    const Uraw = s3 >> 64n;
+
+    const ct = Uraw >> 256n;
+    const u  = Uraw & M256;
+    const U  = u + ct * C256; // branchless carry-free fold
+    const noOverflow = (U >> 256n) === 0n;
+    return { Q1, Q2, Q3, div1, div2, div3, ct, u, U, noOverflow };
+  }
+
+  function montReduce96(T) {
+    const Q1 = T & M96;
+    const T1 = (T + Q1 * P256) >> 96n;
+    const Q2 = T1 & M96;
+    const T2 = (T1 + Q2 * P256) >> 96n;
+    const Q3 = T2 & M64;
+    const Uraw = (T2 + Q3 * P256) >> 64n;
+    const ct = Uraw >> 256n;
+    return (Uraw & M256) + ct * C256;
+  }
+
+  function montMul(a, b) { return montReduce96(a * b); }
+  function montSqr(a)    { return montReduce96(a * a); }
+  function montSqrN(a, n) {
+    let r = a;
+    for (let i = 0; i < n; i++) r = montSqr(r);
+    return r;
+  }
+
+  // Exact Eq. (5): shortest-known 255S + 12M in-domain Fermat inversion
+  function montInv255S12M(a) {
+    const x2  = montMul(montSqr(a), a);           // 1S + 1M
+    const x3  = montMul(montSqr(x2), a);          // 1S + 1M
+    const x5  = montMul(montSqrN(x3, 2), x2);     // 2S + 1M
+    const x10 = montMul(montSqrN(x5, 5), x5);     // 5S + 1M
+    const x15 = montMul(montSqrN(x10, 5), x5);    // 5S + 1M
+    const x30 = montMul(montSqrN(x15, 15), x15);  // 15S + 1M
+    const x32 = montMul(montSqrN(x30, 2), x2);    // 2S + 1M (setup = 31S + 7M)
+
+    let t = montMul(montSqrN(x32, 32), a);        // 32S + 1M
+    t     = montMul(montSqrN(t, 128), x32);       // 128S + 1M
+    t     = montMul(montSqrN(t, 32), x32);        // 32S + 1M
+    t     = montMul(montSqrN(t, 30), x30);        // 30S + 1M
+    t     = montMul(montSqrN(t, 2), a);           // 2S + 1M (assembly = 224S + 5M)
+    return t; // total = 255S + 12M
+  }
+
+  function toMont(x)   { return montMul(modP(x), R2_256); }
+  function fromMont(x) { return montReduce96(x) % P256; }
+
+  function modPow(base, exp, mod) {
+    let res = 1n, b = ((base % mod) + mod) % mod, e = exp;
+    while (e > 0n) {
+      if (e & 1n) res = (res * b) % mod;
+      b = (b * b) % mod;
+      e >>= 1n;
+    }
+    return res;
+  }
+
+  // Exact 256-bit NIST P-256 Jacobian arithmetic (a = -3)
+  function jacDouble(pt) {
+    if (!pt || pt[1] === 0n || pt[2] === 0n) return null;
+    const [X1, Y1, Z1] = pt;
+    const delta = modP(Z1 * Z1);
+    const gamma = modP(Y1 * Y1);
+    const beta  = modP(X1 * gamma);
+    const alpha = modP(3n * modP(X1 - delta) * modP(X1 + delta));
+    const X3 = modP(alpha * alpha - 8n * beta);
+    const Z3 = modP(modP(Y1 + Z1) * modP(Y1 + Z1) - gamma - delta);
+    const Y3 = modP(alpha * modP(4n * beta - X3) - 8n * modP(gamma * gamma));
+    return [X3, Y3, Z3];
+  }
+
+  function jacAddMixed(pt, ax, ay) {
+    if (!pt) return [ax, ay, 1n];
+    const [X1, Y1, Z1] = pt;
+    const Z1Z1 = modP(Z1 * Z1);
+    const U2 = modP(ax * Z1Z1);
+    const S2 = modP(ay * Z1 * Z1Z1);
+    const H  = modP(U2 - X1);
+    const r  = modP(S2 - Y1);
+    if (H === 0n) {
+      if (r === 0n) return jacDouble(pt);
+      return null;
+    }
+    const HH  = modP(H * H);
+    const HHH = modP(H * HH);
+    const V   = modP(X1 * HH);
+    const X3  = modP(r * r - HHH - 2n * V);
+    const Y3  = modP(r * modP(V - X3) - modP(Y1 * HHH));
+    const Z3  = modP(Z1 * H);
+    return [X3, Y3, Z3];
+  }
+
+  function p256ScalarMul(k, gx, gy) {
+    let acc = null;
+    const bits = k.toString(2);
+    for (let i = 0; i < bits.length; i++) {
+      acc = jacDouble(acc);
+      if (bits[i] === "1") acc = jacAddMixed(acc, gx, gy);
+    }
+    if (!acc) return null;
+    const zInv = fromMont(montInv255S12M(toMont(acc[2])));
+    const zInv2 = modP(zInv * zInv);
+    const zInv3 = modP(zInv2 * zInv);
+    return [modP(acc[0] * zInv2), modP(acc[1] * zInv3)];
+  }
+
+  function isOnP256(x, y) {
+    return modP(y * y) === modP(x * x * x - 3n * x + B256);
+  }
+
+  function randBigInt(bits) {
+    const bytes = new Uint8Array(Math.ceil(bits / 8));
+    if (typeof crypto !== "undefined" && crypto.getRandomValues) {
+      crypto.getRandomValues(bytes);
+    } else {
+      for (let i = 0; i < bytes.length; i++) bytes[i] = Math.floor(Math.random() * 256);
+    }
+    let v = 0n;
+    for (let i = 0; i < bytes.length; i++) v = (v << 8n) | BigInt(bytes[i]);
+    return v & ((1n << BigInt(bits)) - 1n);
+  }
+
+  function hex64(x) { return "0x" + x.toString(16).padStart(64, "0"); }
+  function shortHex(x, n) {
+    const s = x.toString(16).padStart(n || 64, "0");
+    return "0x" + s.slice(0, 10) + "..." + s.slice(-8);
+  }
+
+  // Exact archived 5 distinct 64-bit keys from results/p256_rtx5090_laptop_kangaroo_64b.json
+  const ARCHIVED_64B_KEYS = [
+    {
+      trial: 0,
+      gpuNote: "Max-Q (1.409 s, c=1.123) & RTX 5090 Lap. (2.624 s, c=0.460)",
+      kHex:  "0x6c50dbe955ceca42",
+      qxHex: "0x49ef3b6de8ae2581a10e693a666e3ba8ab9e6753df7c4f24bbaf6fafb5ffa8fa",
+      qyHex: "0x10372bc7fadd609d92dda34cf2ef99b28958803c3bb198336e9cf8b5aa4e0e26",
+      kind: "Tame–Wild"
+    },
+    {
+      trial: 1,
+      gpuNote: "RTX 5090 Laptop (5.043 s, c=1.281)",
+      kHex:  "0x8d22ea56f9857cda",
+      qxHex: "0xe9446d9a2a328c8f51016b9e854a69eb991f27c8f47d47c1b3de06741555e8be",
+      qyHex: "0xa1142c63ed73f3fc643eceb9b9f5b2055b2e46f5fe51e23ac34f9578b40b98d3",
+      kind: "Wild⁺–Wild⁻"
+    },
+    {
+      trial: 2,
+      gpuNote: "RTX 5090 Laptop (5.435 s, c=1.441)",
+      kHex:  "0xe7a7a0a7becc49f3",
+      qxHex: "0xd90703b387df9402679e9ed89d1cbfea57cacc152cef3e35158e7ba734001500",
+      qyHex: "0x1964d9dc0f11891d482dfdb9c9a50415a0100a785860f1cdc5c65718a7c5b890",
+      kind: "Tame–Wild"
+    },
+    {
+      trial: 3,
+      gpuNote: "RTX 5090 Laptop (5.727 s, c=1.501)",
+      kHex:  "0xdc34d664c7425caf",
+      qxHex: "0x6fdee1ba969383fef5eb684fa5904eae66e5a6e17fa8da00f3fd2ee31770657a",
+      qyHex: "0x96b2bc047da4ee32c519bba0b6ea4a428315a17b13cc2001e9831a972efabf3b",
+      kind: "Tame–Wild"
+    },
+    {
+      trial: 4,
+      gpuNote: "RTX 5090 Laptop (6.113 s, c=1.562)",
+      kHex:  "0x5f6ffed24bb5c0b2",
+      qxHex: "0xaa7016c53884a9844cad0740a8a82c85b5b7bbaf52c1e22eed6b1d0e491a553b",
+      qyHex: "0x53e6e4c1cea6a817b1ee354d775af2964ca5eec479d001e12689e6273017fb01",
+      kind: "Tame–Wild"
+    }
+  ];
+
+  // Boot-time cryptographic KAT verification
+  let katsOk = false;
+  (function runBootKats() {
+    try {
+      const congOk = ((-P256 & M96) === 1n) && ((P256 % 12n) === 7n);
+      const Rinv = modPow(1n << 256n, P256 - 2n, P256);
+      const Tmax = (1n << 512n) - 1n;
+      const tr = montReduce96Trace(Tmax);
+      const redOk = tr.div1 && tr.div2 && tr.div3 && tr.noOverflow && (tr.U % P256) === ((Tmax * Rinv) % P256);
+      const zM = toMont(0x123456789abcdef0123456789abcdef0n);
+      const invM = montInv255S12M(zM);
+      const invOk = (montMul(zM, invM) % P256) === R256;
+      const k0 = ARCHIVED_64B_KEYS[0];
+      const [rx, ry] = p256ScalarMul(BigInt(k0.kHex), GX, GY);
+      const ecOk = isOnP256(GX, GY) && (rx === BigInt(k0.qxHex)) && (ry === BigInt(k0.qyHex));
+      katsOk = congOk && redOk && invOk && ecOk;
+    } catch (_) {
+      katsOk = false;
+    }
+  })();
+
+  /* =========================================================================
+   * 2. STATE & BILINGUAL EN / PL DICTIONARY
+   * ========================================================================= */
+  const STATE = {
+    lang: "en",
+    theme: "dark",
+    m1Step: 1,
+    m1SelectedLimb: 0,
+    m1PlayTimer: null,
+    archIdx: 6, // P4-16 default
+    benchTab: "ablation",
+    selK: 32768,
+    selD: 26,
+    selL: 104,
+    selGpus: 2,
+    rateMode: "sust"
+  };
+
+  const I18N = {
+    en: {
+      brandTitle: "NIST P-256 · Radix-2⁹⁶ & Blackwell P4",
+      nav1: "01 Radix-2⁹⁶ Math",
+      nav2: "02 Blackwell P4",
+      nav3: "03 Z/2 Cycles",
+      nav4: "04 Kangaroo & Bounds",
+      heroEyebrow: "NIST P-256 (secp256r1) · Parallel Pollard ρ & Z/2 Kangaroo · NVIDIA Blackwell",
+      heroTitle: "Radix-2<sup>96</sup> Block Montgomery Reduction, L2-Resident Multi-Warp Inversion, and Z/2 Short-Cycle Dynamics for NIST P-256 Pollard &rho; on Blackwell",
+      heroSub: "Interactive cryptanalysis visualizer and live 256-bit <code>BigInt</code> verifier accompanying our NIST P-256 study: a 62-instruction branchless PTX three-block (<code>96-96-64</code>) Montgomery reducer exploiting <code>&minus;p<sub>256</sub><sup>&minus;1</sup> &equiv; 1 (mod 2<sup>96</sup>)</code>, a four-warp L2-cached cooperative kernel (<code>P4</code>) resolving 256-bit DRAM and shared-memory barrier walls, a deferred-escape <code>Z/2</code> short-cycle law validated across 455.67 billion live steps, and live GPU Kangaroo key recoveries updating partial-key-exposure bounds.",
+      authorsMeta: "<strong>Authors:</strong> M. Glet &amp; K. Kaczyński (Military University of Technology, Warsaw)",
+      kpi1Label: "Sustained P4-Prod (300 s)",
+      kpi1Note: "<span class='badge badge-cyan'>16.99 Mstep/s/W</span> @ 300.0 W · bare <code>P4-16</code> reaches <strong>5.523 Gstep/s</strong> (8 s)",
+      kpi2Label: "vs. Buran–Nguyen [BN26]",
+      kpi2Note: "<span class='badge badge-emerald'>4.31&times;</span> same-GPU rate &amp; perf/W (vs. 1.183) · <strong>3.12&times;–3.38&times;</strong> vs. 600 W server",
+      kpi3Label: "Radix-2⁹⁶ Engine",
+      kpi3Note: "0 reduction <code>IMAD</code>s · 0 B spills (<code>sm_86/89/120</code>) · <span class='badge badge-violet'>+12.8%</span> GPU / <strong>1.27&times;</strong> CPU",
+      kpi4Label: "Z/2 Cycle Law Audit",
+      kpi4Note: "<code>0</code> 3-cycles · <code>&chi;² = 5.49</code> (<code>p = 0.241</code>) · <span class='badge badge-amber'>9&times;</span> alternating 4-cycles vs. Z/6",
+      kpi5Label: "Live GPU Z/2 Kangaroo",
+      kpi5Note: "56-bit <code>c&#772; = 1.518</code> · 64-bit solve in <strong>1.41 s</strong> · 104-bit leak &approx; <strong>1 week</strong> (2 GPUs)",
+      m1Num: "MODULE 01 · PROPOSITIONS 1 & 2 (ALGEBRA & 62-PTX RADIX-2⁹⁶ MONTGOMERY)",
+      m1Title: "Interactive 96-96-64 Block Montgomery Stepper & Live 256-Bit BigInt Verifier",
+      m1Desc: "Because <code>p<sub>256</sub> = 2<sup>256</sup> &minus; 2<sup>224</sup> + 2<sup>192</sup> + 2<sup>96</sup> &minus; 1</code> ends in three all-ones 32-bit limbs, it satisfies <code>&minus;p<sub>256</sub><sup>&minus;1</sup> &equiv; 1 (mod 2<sup>96</sup>)</code>. Step through our zero-<code>IMAD</code> 4-stage reduction (62 PTX vs. 106 PTX Solinas), click any 32-bit limb, and verify both the reducer and our in-domain <code>255S+12M</code> Fermat inversion live in JavaScript!",
+      prev: "Prev", next: "Next", autoplay: "Auto", stop: "Stop",
+      m1P1: "512-BIT PRODUCT T (64-PROD MUL / 36-PROD SQR)",
+      m1P2: "3-BLOCK ZERO-IMAD REDUCTION (96b + 96b + 64b = 52 PTX)",
+      m1P3: "CARRY-FREE FOLD (10 PTX) & IN-DOMAIN 255S+12M INV",
+      liveMontTitle: "Live 256-Bit BigInt: 96-96-64 Reducer & 255S+12M Inversion",
+      btnMontRand: "Random 512b T",
+      liveMontDesc: "Executes Proposition 2 (Steps 1–4) and Eq. (5) (<code>31S+7M + 224S+5M</code>) directly in JavaScript <code>BigInt</code>, auditing exact divisibility by <code>2<sup>96</sup>/2<sup>192</sup>/2<sup>256</sup></code>, carry bound <code>c<sub>t</sub> &in; {0,1}</code>, and Montgomery congruence.",
+      algTableTitle: "Proposition 1 · secp256r1 vs. secp256k1 Invariants",
+      m2Num: "MODULE 02 · BLACKWELL (sm_120) ROOFLINE DIAGNOSIS, P4 KERNEL & 1:1 BENCHMARKS",
+      m2Title: "From DRAM Wall & SMEM Barrier Starvation to Four-Warp L2-Cached Cooperation",
+      m2Desc: "Click any architecture stage (<code>P0</code>–<code>P4-Prod</code>) to inspect its Nsight Compute Roofline counters and <code>128 MiB</code> L2 working-set footprint. Below, switch between the 34-variant ablation, 300 s thermal burn-in &amp; same-GPU 1:1 Buran–Nguyen comparison (<code>4.31&times;</code>), cross-GPU RTX 5090 Laptop replication (<code>&rho; = 0.972</code>), and symmetric x86-64 BMI2+ADX CPU controls.",
+      ncuBarsTitle: "Nsight Compute Hardware Counters & 128 MiB L2 Working Set",
+      smemMapTitle: "P4 4-SMSP Cooperative Inversion Layout (512 thr/SM · K_inv = 4 · G_thr = 4 · 28.0 KiB SMEM)",
+      m3Num: "MODULE 03 · PROPOSITION 3 & THEOREM 1 (DEFERRED-ESCAPE Z/2 SHORT-CYCLE LAW)",
+      m3Title: "Negation-Map Trap Law, 455.67B-Step Validation & Live Quotient-Walk Simulator",
+      m3Desc: "Canonicalizing <code>{P, &minus;P}</code> via even <code>y&#771;</code> halves the search space (<code>&radic;2</code> speedup) but creates fruitless cycles. Explore our stateless deferred-escape Markov chain, dial <code>K</code> and <code>d</code> to compute exact trail-abort probabilities vs. 455.67 billion live GPU steps, and run a real small-prime curve <code>Z/2</code> walk live in your browser!",
+      kdCalcTitle: "Interactive K & d Sizing Calculator (Theorem 1, Eqs. 7–8)",
+      selectKLabel: "Step-table size <code>K</code> (<code>N<sub>esc</sub> = 32</code>):",
+      selectDLabel: "Distinguished-point mask <code>d</code> (<code>&theta; = 2<sup>&minus;d</sup></code>):",
+      simTitle: "Live In-Browser Toy-Curve Z/2 Quotient-Walk Simulator",
+      btnNoEsc: "Without Escape",
+      btnWithEsc: "With Deferred Escape",
+      simDesc: "Runs 250 real elliptic-curve walks on <code>E/F<sub>2⁶¹&minus;1</sub>: y² = x³ &minus; 3x + 7</code> (<code>K = 16</code>, <code>N<sub>esc</sub> = 8</code>, canonical <code>even(y)</code>) — visually contrasting immediate 2-cycle collapse vs. 100% primary 2-cycle elimination, zero 3-cycles, and exact Theorem 1 alternating 4-cycle &amp; secondary escape 2-cycle counts.",
+      m4Num: "MODULE 04 · LIVE GPU Z/2 KANGAROO, [k]G = Q VERIFIER & ADVERSARY-TIERED SECURITY",
+      m4Title: "Live 256-Bit [k]G = Q Key Verifier & Partial-Key-Exposure Frontier Calculator",
+      m4Desc: "Independently verify all 5 distinct archived 64-bit NIST P-256 keys recovered by our GPU Kangaroo solver using real 256-bit Jacobian scalar multiplication in JavaScript, then explore adversary-tiered partial-key-exposure bounds (64–136 unknown bits) and full 256-bit classical &amp; post-quantum margins.",
+      kgVerifyTitle: "Live In-Browser 256-Bit NIST P-256 [k]G = Q Verifier (Real Archived GPU Solves)",
+      kgVerifyDesc: "Computes full 256-bit NIST P-256 scalar multiplication <code>[k]G</code> against FIPS 186-4 generator <code>G</code> and checks bit-for-bit equality against archived <code>(q_x, q_y)</code> coordinates from <code>p256_rtx5090_laptop_kangaroo_64b.json</code> (Trial 0 also solved on 300 W Max-Q in 1.409 s).",
+      btnVerifyAllKeys: "Verify All 5 Archived 64-Bit Keys Live!",
+      secCalcTitle: "Interactive Adversary-Tiered Partial-Key-Exposure Calculator (W = 2^L)",
+      secCalcDesc: "Computes live expected <code>Z/2</code> Kangaroo steps (ideal <code>1.36&radic;W</code> vs. empirical 56-bit mean <code>1.518&radic;W</code>), wall-clock time, DP tail overhead, and board energy on 300 W RTX PRO 6000 Blackwell Max-Q GPUs.",
+      rateSust: "Sustained 5.096 Gstep/s",
+      ratePeak: "Peak 5.523 Gstep/s",
+      selectLLabel: "Unknown contiguous key bits <code>L</code>:",
+      selectGpuLabel: "Adversary GPU budget (300 W Blackwell Max-Q cards):",
+      footerText: "Standalone interactive explainer (100% offline, zero external JS/CSS) · All metrics verified against 15 SHA-256 archived JSONs &amp; <code>verify_paper_tables.py</code> · "
+    },
+    pl: {
+      brandTitle: "NIST P-256 · Radix-2⁹⁶ i Blackwell P4",
+      nav1: "01 Arytmetyka 2⁹⁶",
+      nav2: "02 Architektura P4",
+      nav3: "03 Cykle Z/2",
+      nav4: "04 Kangaroo i Granice",
+      heroEyebrow: "NIST P-256 (secp256r1) · Równoległy Pollard ρ i Z/2 Kangaroo · NVIDIA Blackwell",
+      heroTitle: "Blokowa redukcja Montgomery'ego o podstawie 2<sup>96</sup>, wielowarpowa inwersja w cache L2 i dynamika krótkich cykli Z/2 dla NIST P-256 na Blackwell",
+      heroSub: "Interaktywny przewodnik i żywy weryfikator 256-bitowy w <code>BigInt</code> towarzyszący naszym badaniom nad NIST P-256: bezgałęziowy 62-instrukcyjny reduktor PTX <code>96-96-64</code> wykorzystujący <code>&minus;p<sub>256</sub><sup>&minus;1</sup> &equiv; 1 (mod 2<sup>96</sup>)</code>, 4-warpowy kooperacyjny kernel L2 (<code>P4</code>) przełamujący ścianę DRAM i barier SMEM, prawo krótkich cykli <code>Z/2</code> zweryfikowane w 455,67 mld kroków oraz żywe ataki GPU Kangaroo aktualizujące granice częściowego wycieku klucza.",
+      authorsMeta: "<strong>Autorzy:</strong> M. Glet i K. Kaczyński (Wojskowa Akademia Techniczna, Warszawa)",
+      kpi1Label: "Ciągła moc P4-Prod (300 s)",
+      kpi1Note: "<span class='badge badge-cyan'>16,99 Mstep/s/W</span> @ 300,0 W · goły <code>P4-16</code> osiąga <strong>5,523 Gstep/s</strong> (8 s)",
+      kpi2Label: "vs. Buran–Nguyen [BN26]",
+      kpi2Note: "<span class='badge badge-emerald'>4,31&times;</span> ten sam GPU (vs. 1,183) · <strong>3,12&times;–3,38&times;</strong> vs. serwerowy 600 W",
+      kpi3Label: "Silnik Radix-2⁹⁶",
+      kpi3Note: "0 instrukcji <code>IMAD</code> w redukcji · 0 B spill (<code>sm_86/89/120</code>) · <span class='badge badge-violet'>+12,8%</span> GPU / <strong>1,27&times;</strong> CPU",
+      kpi4Label: "Audyt prawa cykli Z/2",
+      kpi4Note: "<code>0</code> 3-cykli · <code>&chi;² = 5,49</code> (<code>p = 0,241</code>) · <span class='badge badge-amber'>9&times;</span> więcej 4-cykli niż w Z/6",
+      kpi5Label: "Żywe GPU Z/2 Kangaroo",
+      kpi5Note: "56-bit <code>c&#772; = 1,518</code> · 64-bit złamane w <strong>1,41 s</strong> · 104-bit wyciek &approx; <strong>1 tydzień</strong> (2 GPU)",
+      m1Num: "MODUŁ 01 · STWIERDZENIA 1 I 2 (ALGEBRA I 62-PTX REDUKCJA RADIX-2⁹⁶)",
+      m1Title: "Interaktywny stepper redukcji 96-96-64 i żywy weryfikator 256-bitowy BigInt",
+      m1Desc: "Ponieważ <code>p<sub>256</sub> = 2<sup>256</sup> &minus; 2<sup>224</sup> + 2<sup>192</sup> + 2<sup>96</sup> &minus; 1</code> kończy się trzema 32-bitowymi słowami samych jedynek, spełnia <code>&minus;p<sub>256</sub><sup>&minus;1</sup> &equiv; 1 (mod 2<sup>96</sup>)</code>. Przejdź krok po kroku przez 4-etapową redukcję bez <code>IMAD</code> (62 PTX vs. 106 PTX Solinas), kliknij dowolne słowo 32-bitowe i przetestuj reduktor oraz inwersję Fermata <code>255S+12M</code> na żywo w przeglądarce!",
+      prev: "Wstecz", next: "Dalej", autoplay: "Auto", stop: "Stop",
+      m1P1: "ILOCZYN 512-BIT T (64-PROD MUL / 36-PROD SQR)",
+      m1P2: "REDUKCJA 3-BLOKOWA BEZ IMAD (96b + 96b + 64b = 52 PTX)",
+      m1P3: "FOLD BEZ PRZEPEŁNIENIA (10 PTX) I INWERSJA 255S+12M",
+      liveMontTitle: "Żywy BigInt 256-bit: reduktor 96-96-64 i inwersja 255S+12M",
+      btnMontRand: "Losowe 512b T",
+      liveMontDesc: "Wykonuje Stwierdzenie 2 (Kroki 1–4) oraz Równanie (5) (<code>31S+7M + 224S+5M</code>) na żywo w <code>BigInt</code>, sprawdzając podzielność przez <code>2<sup>96</sup>/2<sup>192</sup>/2<sup>256</sup></code>, ograniczenie przeniesienia <code>c<sub>t</sub> &in; {0,1}</code> i kongruencję Montgomery'ego.",
+      algTableTitle: "Stwierdzenie 1 · Niezmienniki secp256r1 vs. secp256k1",
+      m2Num: "MODUŁ 02 · DIAGNOZA ROOFLINE BLACKWELL (sm_120), KERNEL P4 I BENCHMARKI 1:1",
+      m2Title: "Od ściany DRAM i zagłodzenia barier SMEM do 4-warpowej kooperacji w L2",
+      m2Desc: "Kliknij dowolny etap architektury (<code>P0</code>–<code>P4-Prod</code>), aby obejrzeć liczniki Nsight Compute i porównanie zestawu roboczego z <code>128 MiB</code> cache L2. Poniżej przełączaj między ablacją 34 wariantów, 300-sekundowym wygrzewaniem i porównaniem 1:1 z Buran–Nguyen (<code>4,31&times;</code>), replikacją na RTX 5090 Laptop (<code>&rho; = 0,972</code>) oraz kontrolą CPU x86-64 BMI2+ADX.",
+      ncuBarsTitle: "Liczniki sprzętowe Nsight Compute i rezydencja w 128 MiB L2",
+      smemMapTitle: "Układ kooperacyjnej inwersji P4 dla 4 SMSP (512 wątków/SM · K_inv = 4 · G_thr = 4 · 28,0 KiB SMEM)",
+      m3Num: "MODUŁ 03 · STWIERDZENIE 3 I TWIERDZENIE 1 (PRAWO KRÓTKICH CYKLI Z/2)",
+      m3Title: "Prawo pułapek mapy negacji, audyt 455,67 mld kroków i żywy symulator spaceru",
+      m3Desc: "Kanonikalizacja <code>{P, &minus;P}</code> przez parzyste <code>y&#771;</code> zmniejsza przestrzeń o połowę (przyspieszenie <code>&radic;2</code>), lecz generuje bezowocne cykle. Zbadaj bezstanowy łańcuch Markowa z opóźnioną ucieczką, dobierz <code>K</code> i <code>d</code> względem 455,67 mld kroków GPU i uruchom żywy symulator na małej krzywej eliptycznej w przeglądarce!",
+      kdCalcTitle: "Interaktywny kalkulator doboru K i d (Twierdzenie 1, Równ. 7–8)",
+      selectKLabel: "Rozmiar tablicy kroków <code>K</code> (<code>N<sub>esc</sub> = 32</code>):",
+      selectDLabel: "Maska punktów wyróżnionych <code>d</code> (<code>&theta; = 2<sup>&minus;d</sup></code>):",
+      simTitle: "Żywy symulator spaceru ilorazowego Z/2 na małej krzywej",
+      btnNoEsc: "Bez ucieczki",
+      btnWithEsc: "Z opóźnioną ucieczką",
+      simDesc: "Uruchamia 250 prawdziwych spacerów po 61-bitowej krzywej <code>E/F<sub>2⁶¹&minus;1</sub>: y² = x³ &minus; 3x + 7</code> (<code>K = 16</code>, <code>N<sub>esc</sub> = 8</code>, parzyste <code>y</code>) — pokazując natychmiastowe uwięzienie w 2-cyklach vs. 100% eliminację pierwotnych 2-cykli, zero 3-cykli oraz dokładną zgodność 4-cykli i wtórnych 2-cykli ucieczki z Twierdzeniem 1.",
+      m4Num: "MODUŁ 04 · ŻYWE GPU Z/2 KANGAROO, WERYFIKATOR [k]G = Q I GRANICE BEZPIECZEŃSTWA",
+      m4Title: "Żywy 256-bitowy weryfikator [k]G = Q i kalkulator częściowego wycieku klucza",
+      m4Desc: "Niezależnie zweryfikuj w przeglądarce wszystkie 5 unikalnych 64-bitowych kluczy NIST P-256 odzyskanych przez nasz solver GPU Kangaroo (pełne 256-bitowe mnożenie skalarne w JavaScript), a następnie sprawdź koszt złamania częściowo ujawnionych kluczy (64–136 nieznanych bitów) oraz pełny margines klasyczny i kwantowy.",
+      kgVerifyTitle: "Żywy 256-bitowy weryfikator NIST P-256 [k]G = Q (archiwalne klucze GPU)",
+      kgVerifyDesc: "Wykonuje pełne 256-bitowe mnożenie <code>[k]G</code> względem generatora FIPS 186-4 i porównuje wynik bit-po-bicie z archiwalnymi współrzędnymi <code>(q_x, q_y)</code> z <code>p256_rtx5090_laptop_kangaroo_64b.json</code> (Próba 0 rozwiązana również na 300 W Max-Q w 1,409 s).",
+      btnVerifyAllKeys: "Zweryfikuj wszystkie 5 kluczy 64-bit na żywo!",
+      secCalcTitle: "Interaktywny kalkulator częściowego wycieku klucza (W = 2^L)",
+      secCalcDesc: "Oblicza na żywo oczekiwaną liczbę kroków <code>Z/2</code> Kangaroo (teoretyczne <code>1,36&radic;W</code> vs. empiryczne <code>1,518&radic;W</code>), czas obliczeń, narzut ogona DP i energię na kartach 300 W RTX PRO 6000 Blackwell Max-Q.",
+      rateSust: "Ciągła 5,096 Gstep/s",
+      ratePeak: "Szczytowa 5,523 Gstep/s",
+      selectLLabel: "Liczba nieznanych sąsiednich bitów klucza <code>L</code>:",
+      selectGpuLabel: "Budżet GPU atakującego (karty 300 W Blackwell Max-Q):",
+      footerText: "Samodzielna wizualizacja offline (zero zewnętrznych JS/CSS) · Wszystkie liczby zweryfikowane wobec 15 plików JSON (SHA-256) i <code>verify_paper_tables.py</code> · "
+    }
+  };
+
+  /* =========================================================================
+   * 3. MODULE 1: 96-96-64 BLOCK MONTGOMERY STEPPER + LIVE BIGINT VERIFIER
+   * ========================================================================= */
+  const M1_STAGES = [
+    {
+      id: 0, ptx: "136 / 93 PTX",
+      topEn: "0. Input T", subEn: "512-bit (16×u32)",
+      topPl: "0. Wejście T", subPl: "512-bit (16×u32)",
+      headEn: "Input: 512-Bit Raw Product T = a·b (64-prod mul) or a² (36-prod sqr)",
+      headPl: "Wejście: surowy iloczyn 512-bit T = a·b (64 prod.) lub a² (36 prod.)",
+      roles: Array(16).fill("accum").concat(["ret"]),
+      detailEn: "<strong>Shared Raw Product Core:</strong> Both our Montgomery engine and Solinas control share identical 512-bit products: a 64-product multiplier (136 PTX) and a dedicated <strong>36-product squarer</strong> (28 doubled cross-products + 8 diagonal squares, 93 PTX), cutting Blackwell <code>IMAD</code> counts in squaring by <strong>50.4%–50.8%</strong> (254–256 &rarr; 126).",
+      detailPl: "<strong>Wspólny rdzeń iloczynu 512-bit:</strong> Oba silniki (Montgomery i Solinas) używają identycznych mnożarek: 64-iloczynowej <code>mul</code> (136 PTX) oraz dedykowanej <strong>36-iloczynowej kwadratówki <code>sqr</code></strong> (93 PTX), redukującej liczbę instrukcji <code>IMAD</code> o <strong>50,4%–50,8%</strong> (254–256 &rarr; 126)."
+    },
+    {
+      id: 1, ptx: "22 PTX · 0 IMAD",
+      topEn: "1. Block Q₁", subEn: "96b (t₀..t₂)",
+      topPl: "1. Blok Q₁", subPl: "96b (t₀..t₂)",
+      headEn: "Step 1: Cancel 96 Bits via Q₁ = t₀ + t₁2³² + t₂2⁶⁴ (Zero Multiplies!)",
+      headPl: "Krok 1: Zerowanie 96 bitów przez Q₁ = t₀ + t₁2³² + t₂2⁶⁴ (zero mnożeń!)",
+      roles: ["pivot","pivot","pivot","accum","accum","accum","accum","accum","accum","accum","accum","carry","carry","carry","carry","carry","carry"],
+      detailEn: "<strong>Because &minus;p<sub>256</sub><sup>&minus;1</sup> &equiv; 1 (mod 2<sup>96</sup>):</strong> Setting <code>Q₁ = T mod 2⁹⁶</code> directly cancels the low 96 bits without any multiply! Using <code>Q₁(p₂₅₆+1) = 2⁹⁶[Q₁ + t₀2⁹⁶ + (D + t₁ + t₂2³²)2¹²⁸]</code> where <code>D = Q₁(2³²&minus;1) &ge; 0</code> is strictly borrow-free and <code>S<sub>[4..7]</sub> &lt; 2¹²⁸</code> is carry-free, adding into <code>t<sub>[3..10]</sub></code> and propagating carries into 1-bit <code>c<sub>t</sub></code> retires <code>t₀, t₁, t₂</code> immediately.",
+      detailPl: "<strong>Dzięki &minus;p<sub>256</sub><sup>&minus;1</sup> &equiv; 1 (mod 2<sup>96</sup>):</strong> Wybór <code>Q₁ = T mod 2⁹⁶</code> zeruje dolne 96 bitów bez żadnego mnożenia! Z tożsamości <code>Q₁(p₂₅₆+1)</code> różnica <code>D = Q₁(2³²&minus;1) &ge; 0</code> nie generuje ujemnej pożyczki, a suma <code>S<sub>[4..7]</sub> &lt; 2¹²⁸</code> nie przepełnia 128 bitów. Dodanie do <code>t<sub>[3..10]</sub></code> i propagacja przeniesienia do <code>c<sub>t</sub></code> natychmiast zwalnia rejestry <code>t₀, t₁, t₂</code>."
+    },
+    {
+      id: 2, ptx: "19 PTX · 0 IMAD",
+      topEn: "2. Block Q₂", subEn: "96b (t'₃..t'₅)",
+      topPl: "2. Blok Q₂", subPl: "96b (t'₃..t'₅)",
+      headEn: "Step 2: Cancel Next 96 Bits via Q₂ = t'₃ + t'₄2³² + t'₅2⁶⁴ (192 Bits Cleared)",
+      headPl: "Krok 2: Zerowanie kolejnych 96 bitów przez Q₂ = t'₃ + t'₄2³² + t'₅2⁶⁴",
+      roles: ["ret","ret","ret","pivot","pivot","pivot","accum","accum","accum","accum","accum","accum","accum","accum","carry","carry","carry"],
+      detailEn: "<strong>Progressive Register Retirement:</strong> The exact same identity applies to <code>t'<sub>[3..5]</sub></code>, accumulating into <code>t'<sub>[6..13]</sub></code> and updating <code>c<sub>t</sub></code> through <code>t'<sub>14..15</sub></code>. Unlike Solinas (which must keep all eight upper limbs <code>t₈..t₁₅</code> live across 106 PTX), retiring <code>t₀..t₅</code> progressively keeps register pressure low enough for <strong>0 B spills</strong> across <code>sm_86/89/120</code>.",
+      detailPl: "<strong>Stopniowe zwalnianie rejestrów:</strong> Ta sama tożsamość działa na <code>t'<sub>[3..5]</sub></code>, akumulując w <code>t'<sub>[6..13]</sub></code> i aktualizując <code>c<sub>t</sub></code> przez <code>t'<sub>14..15</sub></code>. W przeciwieństwie do Solinasa (utrzymującego wszystkie 8 górnych słów <code>t₈..t₁₅</code> przez 106 PTX), zwalnianie <code>t₀..t₅</code> daje <strong>0 B spillów</strong> na <code>sm_86/89/120</code>."
+    },
+    {
+      id: 3, ptx: "11 PTX · 0 IMAD",
+      topEn: "3. Block Q₃", subEn: "64b (t''₆..t''₇)",
+      topPl: "3. Blok Q₃", subPl: "64b (t''₆..t''₇)",
+      headEn: "Step 3: 64-Bit Specialization Q₃ = t''₆ + t''₇2³² → U_raw = u + c_t·2²⁵⁶",
+      headPl: "Krok 3: Specjalizacja 64-bit Q₃ = t''₆ + t''₇2³² → U_raw = u + c_t·2²⁵⁶",
+      roles: ["ret","ret","ret","ret","ret","ret","pivot","pivot","accum","accum","accum","accum","accum","accum","accum","accum","carry"],
+      detailEn: "<strong>Exact 256-Bit Shift &amp; 1-Bit Carry Proof:</strong> Since <code>&minus;p₂₅₆<sup>&minus;1</sup> &equiv; 1 (mod 2⁶⁴)</code>, <code>Q₃</code> cancels <code>t''₆, t''₇</code> via <code>S<sub>[5..7]</sub> = (2⁶⁴&minus;2³²+1)t''₇ + (2³²&minus;1)t''₆ &in; [0, 2⁹⁶&minus;2³²)</code>, leaving <code>U<sub>raw</sub> = (T + Qp₂₅₆)/2²⁵⁶ = u + c<sub>t</sub>2²⁵⁶</code>. Because <code>T + Qp₂₅₆ &lt; 2&middot;2⁵¹²</code>, the accumulated carry satisfies <strong><code>c<sub>t</sub> = c₁ + c₂ + c₃ &le; 1</code> unconditionally</strong>!",
+      detailPl: "<strong>Dokładne dzielenie przez 2²⁵⁶ i 1-bitowe c<sub>t</sub>:</strong> Ponieważ <code>&minus;p₂₅₆<sup>&minus;1</sup> &equiv; 1 (mod 2⁶⁴)</code>, <code>Q₃</code> zeruje <code>t''₆, t''₇</code> w zaledwie 11 instrukcjach PTX, dając <code>U<sub>raw</sub> = u + c<sub>t</sub>2²⁵⁶</code>. Z nierówności <code>T + Qp₂₅₆ &lt; 2&middot;2⁵¹²</code> wynika bezwarunkowo <strong><code>c<sub>t</sub> = c₁ + c₂ + c₃ &le; 1</code></strong>!"
+    },
+    {
+      id: 4, ptx: "10 PTX (62 Total)",
+      topEn: "4. Fold & Inv", subEn: "U ∈ [0, 2²⁵⁶)",
+      topPl: "4. Fold i Inv", subPl: "U ∈ [0, 2²⁵⁶)",
+      headEn: "Step 4: Branchless Carry-Free Fold (10 PTX) & 100% In-Domain 255S+12M Inversion",
+      headPl: "Krok 4: Bezgałęziowy fold (10 PTX) i inwersja 255S+12M w dziedzinie Montgomery'ego",
+      roles: ["ret","ret","ret","ret","ret","ret","ret","ret","out","out","out","out","out","out","out","out","out"],
+      detailEn: "<strong>Zero-Overflow Fold + In-Domain Inversion:</strong> Whenever <code>c<sub>t</sub> = 1</code>, we necessarily have <code>u &le; p₂₅₆ &minus; 1</code>. Forming mask <code>m = &minus;c<sub>t</sub> mod 2³²</code> and adding <code>c<sub>t</sub>(2²⁵⁶&minus;p₂₅₆) = (c<sub>t</sub>, 0, 0, m, m, m, m₂, 0)</code> yields <code>U &in; [0, 2²⁵⁶)</code> with zero overflow (<strong>62 PTX total</strong> vs. 106 PTX Solinas; <strong>&minus;18.3%</strong> mul IADD, <strong>&minus;25.2%</strong> sqr IADD, <strong>&minus;14.3%</strong> inv SASS). Paired with Eq. (5) <code>255S+12M</code> Fermat inversion, the GPU walk never leaves the Montgomery domain (with canonical subtraction into <code>[0, p₂₅₆)</code> before parity/DP/hash checks).",
+      detailPl: "<strong>Fold bez przepełnienia + pełny pobyt w dziedzinie:</strong> Gdy <code>c<sub>t</sub> = 1</code>, zachodzi <code>u &le; p₂₅₆ &minus; 1</code>, więc dodanie <code>c<sub>t</sub>(2²⁵⁶&minus;p₂₅₆) = (c<sub>t</sub>, 0, 0, m, m, m, m₂, 0)</code> daje <code>U &in; [0, 2²⁵⁶)</code> bez przepełnienia (<strong>62 PTX</strong> vs. 106 PTX Solinas: <strong>&minus;18,3%</strong> IADD w mul, <strong>&minus;25,2%</strong> w sqr, <strong>&minus;14,3%</strong> SASS w inv). W parze z łańcuchem <code>255S+12M</code> spacer GPU nigdy nie opuszcza dziedziny Montgomery'ego (z redukcją do <code>[0, p₂₅₆)</code> przed testem parzystości, DP i hasza)."
+    }
+  ];
+
+  const LIMB_NAMES = [
+    "t₀","t₁","t₂","t₃","t₄","t₅","t₆","t₇",
+    "t₈","t₉","t₁₀","t₁₁","t₁₂","t₁₃","t₁₄","t₁₅","c_t"
+  ];
+
+  function renderModule1() {
+    const isPl = STATE.lang === "pl";
+    const st = M1_STAGES[STATE.m1Step];
+
+    const stepper = document.getElementById("m1Stepper");
+    stepper.innerHTML = M1_STAGES.map(s => `
+      <button type="button" class="step-btn ${s.id === STATE.m1Step ? "active" : ""}" data-s="${s.id}">
+        <span class="st-top">${isPl ? s.topPl : s.topEn}</span>
+        <span class="st-sub">${isPl ? s.subPl : s.subEn}</span>
+      </button>
+    `).join("");
+    stepper.querySelectorAll(".step-btn").forEach(b => {
+      b.onclick = () => { STATE.m1Step = Number(b.dataset.s); renderModule1(); };
+    });
+
+    document.getElementById("m1MatrixHeading").textContent = isPl ? st.headPl : st.headEn;
+    document.getElementById("m1PtxBadge").textContent = st.ptx;
+
+    const subMap = {
+      pivot: isPl ? "pivot Q" : "pivot Q",
+      accum: isPl ? "akumul." : "accum",
+      carry: isPl ? "przen." : "carry",
+      out:   isPl ? "wynik U" : "out U",
+      ret:   isPl ? "zwoln." : "retired"
+    };
+
+    const grid = document.getElementById("m1LimbGrid");
+    grid.innerHTML = LIMB_NAMES.map((nm, idx) => {
+      const role = st.roles[idx];
+      const outLbl = (st.id === 4 && idx >= 8 && idx < 16) ? `U${idx - 8}` : nm;
+      const roleLbl = (idx === 16 && st.id === 4) ? "fold" : subMap[role];
+      return `<button type="button" class="limb-cell c-${role} ${STATE.m1SelectedLimb === idx ? "selected" : ""}" data-l="${idx}">
+        <span>${outLbl}</span><span class="c-sub">${roleLbl}</span>
+      </button>`;
+    }).join("");
+    grid.querySelectorAll(".limb-cell").forEach(b => {
+      b.onclick = () => { STATE.m1SelectedLimb = Number(b.dataset.l); renderModule1(); };
+    });
+
+    document.getElementById("m1Legend").innerHTML = `
+      <span class="legend-item"><span class="swatch" style="background:var(--orange)"></span>${isPl ? "Pivot bloku Q_i (zerowany)" : "Block Pivot Q_i (cancelled)"}</span>
+      <span class="legend-item"><span class="swatch" style="background:var(--cyan)"></span>${isPl ? "Aktywna akumulacja" : "Active accumulation"}</span>
+      <span class="legend-item"><span class="swatch" style="background:var(--amber)"></span>${isPl ? "Propagacja przeniesienia" : "Carry propagation"}</span>
+      <span class="legend-item"><span class="swatch" style="background:var(--emerald)"></span>${isPl ? "Zredukowane U₀..U₇" : "Reduced output U₀..U₇"}</span>
+      <span class="legend-item"><span class="swatch" style="background:var(--text-dim)"></span>${isPl ? "Zwolnione rejestry" : "Retired registers"}</span>
+    `;
+
+    document.getElementById("m1DetailCard").innerHTML = `<div style="font-size:0.86rem;color:var(--text-muted);">${isPl ? st.detailPl : st.detailEn}</div>`;
+
+    const li = STATE.m1SelectedLimb;
+    const role = st.roles[li];
+    const bitLo = li < 16 ? li * 32 : 512;
+    const bitHi = li < 16 ? li * 32 + 31 : 512;
+    const limbInfo = li === 16
+      ? (isPl
+          ? `<strong>1-bitowy rejestr przeniesienia <code>c_t</code> (bit 512):</strong> Sumuje <code>c₁ + c₂ + c₃ &le; 1</code> z trzech bloków. Ponieważ <code>T + Qp₂₅₆ &lt; 2&middot;2⁵¹²</code>, nigdy nie ulega przepełnieniu i steruje bezgałęziowym foldem Kroku 4.`
+          : `<strong>1-Bit Top Carry Register <code>c_t</code> (bit 512):</strong> Accumulates <code>c₁ + c₂ + c₃ &le; 1</code> across all three blocks. Because <code>T + Qp₂₅₆ &lt; 2&middot;2⁵¹²</code>, it never saturates and directly drives Step 4's branchless fold.`)
+      : (isPl
+          ? `<strong>Słowo <code>${LIMB_NAMES[li]}</code> (bity ${bitLo}..${bitHi}):</strong> Status w etapie ${st.id}: <code>${subMap[role]}</code>. ${li < 3 ? "Zerowane i zwalniane już w Kroku 1 (Q₁)." : li < 6 ? "Zerowane i zwalniane w Kroku 2 (Q₂)." : li < 8 ? "Zerowane w Kroku 3 (Q₃, specjalizacja 64-bit)." : `Tworzy wyjściowe słowo <code>U${li - 8}</code> po podzieleniu przez 2²⁵⁶ (w Solinasie musi pozostać żywe przez 106 PTX).`}`
+          : `<strong>Limb <code>${LIMB_NAMES[li]}</code> (bits ${bitLo}..${bitHi}):</strong> Role at Stage ${st.id}: <code>${subMap[role]}</code>. ${li < 3 ? "Eliminated and retired immediately in Step 1 (Q₁)." : li < 6 ? "Eliminated and retired in Step 2 (Q₂)." : li < 8 ? "Eliminated in Step 3 (64-bit Q₃ specialization)." : `Becomes output limb <code>U${li - 8}</code> after dividing by 2²⁵⁶ (Solinas must keep t₈..t₁₅ live across all 106 PTX).`}`);
+    document.getElementById("m1InspectorCard").innerHTML = `<div style="font-size:0.84rem;color:var(--text-muted);">${limbInfo}</div>`;
+
+    // Proposition 1 Algebraic Comparison Table
+    document.getElementById("algCompareTable").innerHTML = `
+      <thead><tr><th>${isPl ? "Niezmiennik" : "Invariant"}</th><th>secp256r1 (NIST P-256)</th><th>secp256k1</th></tr></thead>
+      <tbody>
+        <tr><td>${isPl ? "Ciało F_p" : "Prime p"}</td><td class="mono">2<sup>256</sup>&minus;2<sup>224</sup>+2<sup>192</sup>+2<sup>96</sup>&minus;1</td><td class="mono">2<sup>256</sup>&minus;2<sup>32</sup>&minus;977</td></tr>
+        <tr class="row-highlight"><td>&minus;p<sup>&minus;1</sup> mod 2<sup>96</sup> (2<sup>32</sup>)</td><td class="mono" style="color:var(--cyan)">&equiv; 1 (mod 2<sup>96</sup>)</td><td class="mono">0xd2253531 (mod 2<sup>32</sup>)</td></tr>
+        <tr><td>j(E) / Aut(E)</td><td class="mono">0x1198..aa3 · <strong>Z/2 only</strong></td><td class="mono">0 · Z/6 (&lang;&phi;&rang;&times;&lang;&minus;1&rang;)</td></tr>
+        <tr><td>CM |D<sub>K</sub>| &amp; GLV</td><td>Squarefree 2<sup>257.98</sup> · <strong>None</strong></td><td>|D<sub>K</sub>| = 3 · GLV &phi;(x,y)</td></tr>
+        <tr><td>${isPl ? "Skręt (twist)" : "Quadratic twist"}</td><td class="mono">2<sup>120.28</sup> (LPF 241b)</td><td class="mono">2<sup>108.67</sup> (LPF 220b)</td></tr>
+        <tr class="row-highlight"><td>Ideal Pollard &rho;</td><td class="mono">3.016&times;10<sup>38</sup> (2<sup>127.83</sup>)</td><td class="mono">1.741&times;10<sup>38</sup> (2<sup>127.03</sup>)</td></tr>
+      </tbody>
+    `;
+  }
+
+  function runLiveMontTest(mode) {
+    const t0 = performance.now();
+    const isPl = STATE.lang === "pl";
+    if (mode === "inv") {
+      const z = randBigInt(255) | 1n;
+      const zM = toMont(z);
+      const invM = montInv255S12M(zM);
+      const prodM = montMul(zM, invM) % P256;
+      const invStd = fromMont(invM);
+      const exactInv = modPow(z, P256 - 2n, P256);
+      const pass = (prodM === R256) && (invStd === exactInv);
+      const dt = (performance.now() - t0).toFixed(2);
+      document.getElementById("liveMontOut").innerHTML = `
+        <span class="badge ${pass ? "badge-emerald" : "badge-rose"}">${pass ? "PASS · 255S+12M IN-DOMAIN EXACT" : "FAIL"}</span>
+        <span style="color:var(--text-muted)"> (${dt} ms · live BigInt)</span><br>
+        z = <code>${shortHex(z)}</code> &rarr; z&#771; = zR mod p₂₅₆<br>
+        MontMul(z&#771;, MontPow(z&#771;, p₂₅₆&minus;2)) &equiv; R mod p₂₅₆: <strong style="color:var(--emerald)">${prodM === R256 ? "EXACT MATCH" : "MISMATCH"}</strong><br>
+        fromMont(z&#771;<sup>&minus;1</sup>) == z<sup>&minus;1</sup> mod p₂₅₆: <strong style="color:var(--emerald)">${invStd === exactInv ? "BIT-EXACT" : "DIFF"}</strong> (0 R³ fixups!)
+      `;
+      return;
+    }
+    const T = (mode === "max") ? ((1n << 512n) - 1n) : randBigInt(512);
+    const tr = montReduce96Trace(T);
+    const Rinv = modPow(1n << 256n, P256 - 2n, P256);
+    const expected = (T * Rinv) % P256;
+    const pass = tr.div1 && tr.div2 && tr.div3 && tr.noOverflow && (tr.U % P256) === expected;
+    const dt = (performance.now() - t0).toFixed(2);
+    document.getElementById("liveMontOut").innerHTML = `
+      <span class="badge ${pass ? "badge-emerald" : "badge-rose"}">${pass ? "PASS · PROP. 2 VERIFIED" : "FAIL"}</span>
+      <span style="color:var(--text-muted)"> (${mode === "max" ? "extremal T = 2⁵¹²−1" : "random 512-bit T"} · ${dt} ms)</span><br>
+      Q₁ = <code>${shortHex(tr.Q1, 24)}</code> · Q₂ = <code>${shortHex(tr.Q2, 24)}</code> · Q₃ = <code>${shortHex(tr.Q3, 16)}</code><br>
+      ${isPl ? "Podzielność 2⁹⁶/2¹⁹²/2²⁵⁶:" : "Exact div 2⁹⁶/2¹⁹²/2²⁵⁶:"} <strong style="color:var(--emerald)">${tr.div1 && tr.div2 && tr.div3 ? "3/3 EXACT" : "FAIL"}</strong> ·
+      c<sub>t</sub> = <strong style="color:var(--cyan)">${tr.ct.toString()}</strong> &in; {0,1} ·
+      U &lt; 2<sup>256</sup>: <strong style="color:var(--emerald)">${tr.noOverflow ? "YES" : "NO"}</strong><br>
+      U mod p₂₅₆ = <code>${shortHex(tr.U % P256)}</code> == T&middot;R<sup>&minus;1</sup> mod p₂₅₆
+    `;
+  }
+
+  /* =========================================================================
+   * 4. MODULE 2: BLACKWELL P4 MICROARCHITECTURE & BENCHMARKS
+   * ========================================================================= */
+  const ARCH_STAGES = [
+    {
+      id: "P0", name: "P0 · Solinas DRAM", badge: "4.734 Gstep/s", badgeCls: "badge-sky",
+      engine: "FIPS Solinas", wsMiB: 1172.1, regs: 104, smem: "0 KiB", mEff: 128, powerW: 287.9, eff: 16.44, clk: 1229,
+      ncu: { occ: 29.06, sm: 60.85, mem: 86.89, l2: 51.18, dramB: 250.07, ipc: 1.97, barr: 0.0, lsb: 28.78 },
+      shortEn: "1,172 MiB GDDR7 · 106-PTX Solinas baseline",
+      shortPl: "1 172 MiB GDDR7 · baza Solinas 106 PTX",
+      detailEn: "<strong>Solinas DRAM-Streaming Baseline (<code>P0</code>):</strong> Running 512 threads/SM at <code>M = 128</code> spawns 12.32M walkers occupying 1,172 MiB (9.2&times; Blackwell's 128 MiB L2). Memory pipe saturates at 86.9% (250.1 B/step DRAM) and throttles SM clocks to 1,229 MHz.",
+      detailPl: "<strong>Baza strumieniowa Solinas (<code>P0</code>):</strong> 512 wątków/SM i <code>M = 128</code> tworzy 12,32 mln spacerowiczów zajmujących 1 172 MiB (9,2&times; cache L2). Szyna pamięci nasyca się w 86,9% (250,1 B/krok DRAM), zbijając zegary SM do 1 229 MHz."
+    },
+    {
+      id: "P1", name: "P1 · Mont DRAM", badge: "4.956 Gstep/s", badgeCls: "badge-amber",
+      engine: "Mont 2⁹⁶", wsMiB: 1172.1, regs: 106, smem: "0 KiB", mEff: 128, powerW: 287.6, eff: 17.23, clk: 1340,
+      ncu: { occ: 29.94, sm: 54.68, mem: 93.54, l2: 50.45, dramB: 251.24, ipc: 1.92, barr: 0.0, lsb: 35.45 },
+      shortEn: "DRAM wall: 93.5% mem util · masks arithmetic gain",
+      shortPl: "Ściana DRAM: 93,5% pamięci maskuje zysk arytmetyki",
+      detailEn: "<strong>DRAM Saturation Wall (<code>P1</code>):</strong> Swapping Solinas for radix-2⁹⁶ Montgomery inside a 1,172 MiB DRAM kernel only lifts rate by +4.7% because GDDR7 stalls hit <strong>93.54% memory utilization</strong> and 35.45% long-scoreboard waits (251.2 B/step DRAM).",
+      detailPl: "<strong>Ściana nasycenia DRAM (<code>P1</code>):</strong> Podmiana Solinasa na Montgomery'ego w kernelu DRAM daje tylko +4,7%, ponieważ wąskim gardłem jest GDDR7 (<strong>93,54% utylizacji pamięci</strong>, 35,45% przestojów long-scoreboard, 251,2 B/krok)."
+    },
+    {
+      id: "P2", name: "P2 · Lockstep L2", badge: "4.291 Gstep/s", badgeCls: "badge-orange",
+      engine: "Mont 2⁹⁶", wsMiB: 109.4, regs: 111, smem: "0 KiB", mEff: 48, powerW: 272.6, eff: 15.74, clk: 1767,
+      ncu: { occ: 8.33, sm: 38.52, mem: 26.27, l2: 99.18, dramB: 99.58, ipc: 1.34, barr: 0.0, lsb: 24.71 },
+      shortEn: "99.2% L2 hit, but 8.3% occupancy starves SM",
+      shortPl: "99,2% trafień L2, ale 8,3% occupancy głodzi SM",
+      detailEn: "<strong>Occupancy Starvation (<code>P2</code>):</strong> Shrinking working set to 109.4 MiB (&lt; 128 MiB L2) cures L2 misses (<strong>99.18% hit rate</strong>) and lifts clocks to 1,767 MHz, but keeping <code>M = 48</code> per thread forces 128 threads/SM (<strong>8.33% occupancy</strong>), collapsing SM compute to 38.5%.",
+      detailPl: "<strong>Zagłodzenie occupancy (<code>P2</code>):</strong> Zmniejszenie zestawu do 109,4 MiB (&lt; 128 MiB L2) leczy pudła L2 (<strong>99,18% trafień</strong>) i podnosi zegar do 1 767 MHz, ale wymusza 128 wątków/SM (<strong>8,33% occupancy</strong>), zaniżając SM compute do 38,5%."
+    },
+    {
+      id: "P3", name: "P3 · Coop SMEM", badge: "2.641 Gstep/s", badgeCls: "badge-rose",
+      engine: "Mont 2⁹⁶", wsMiB: 13.0, regs: 132, smem: "71 KiB", mEff: 36, powerW: 217.6, eff: 12.14, clk: 2316,
+      ncu: { occ: 25.00, sm: 20.89, mem: 8.38, l2: 99.64, dramB: 0.58, ipc: 0.75, barr: 74.75, lsb: 4.05 },
+      shortEn: "Negative result: 74.75% barrier stall (K_inv = 1)",
+      shortPl: "Wynik negatywny: 74,75% blokad barier (K_inv = 1)",
+      detailEn: "<strong>Negative Result — Single-Warp SMEM Barrier Cliff (<code>P3</code>):</strong> Confining 256-bit walkers to 71 KiB SMEM drops DRAM to 0.58 B/step and boosts clocks to 2,316 MHz, but limits <code>M = 3</code> per thread (<code>M<sub>eff</sub> = 36</code>). Running <code>255S+12M</code> on <code>K<sub>inv</sub> = 1</code> warp stalls 11 other warps at <code>__syncthreads()</code> for <strong>74.75% of all cycles</strong>!",
+      detailPl: "<strong>Wynik negatywny — klif barier w SMEM (<code>P3</code>):</strong> Trzymanie 256-bitowych punktów w 71 KiB SMEM redukuje DRAM do 0,58 B/krok (zegar 2 316 MHz), ale ogranicza <code>M = 3</code> (<code>M<sub>eff</sub> = 36</code>). Jeden warp inwersji (<code>K<sub>inv</sub> = 1</code>) blokuje 11 pozostałych na <code>__syncthreads()</code> przez <strong>74,75% cykli</strong>!"
+    },
+    {
+      id: "P4-Sol", name: "P4-Sol · Coop L2 Ctrl", badge: "4.755 Gstep/s", badgeCls: "badge-violet",
+      engine: "FIPS Solinas", wsMiB: 107.2, regs: 112, smem: "28 KiB", mEff: 48, powerW: 274.1, eff: 17.34, clk: 1594,
+      ncu: { occ: 33.33, sm: 55.85, mem: 37.16, l2: 99.12, dramB: 97.28, ipc: 1.94, barr: 32.66, lsb: 13.66 },
+      shortEn: "Matched Solinas control (107.2 MiB, K_inv = 4)",
+      shortPl: "Dopasowana kontrola Solinasa (107,2 MiB, K_inv = 4)",
+      detailEn: "<strong>Matched Solinas Control (<code>P4-Sol</code>):</strong> Identical 512 thr/SM, <code>K<sub>inv</sub> = 4</code>, <code>M = 12</code>, <code>M<sub>eff</sub> = 48</code>, 28.0 KiB SMEM geometry running branchless FIPS 186-4 Solinas. At identical 274 W power, <code>P4-12</code> beats <code>P4-Sol</code> by <strong>+12.8%</strong> (5.365 vs. 4.755 Gstep/s), isolating the true Montgomery speedup once DRAM stalls are removed.",
+      detailPl: "<strong>Dopasowana kontrola Solinasa (<code>P4-Sol</code>):</strong> Identyczna geometria 512 wątków/SM, <code>K<sub>inv</sub> = 4</code>, <code>M = 12</code>, 28,0 KiB SMEM z silnikiem Solinas. Przy tej samej mocy 274 W nasz <code>P4-12</code> wygrywa o <strong>+12,8%</strong> (5,365 vs. 4,755 Gstep/s), izolując czysty zysk arytmetyki Montgomery'ego."
+    },
+    {
+      id: "P4-12", name: "P4-12 · Strictly L2", badge: "5.365 Gstep/s", badgeCls: "badge-emerald",
+      engine: "Mont 2⁹⁶", wsMiB: 107.2, regs: 112, smem: "28 KiB", mEff: 48, powerW: 274.3, eff: 19.56, clk: 1554,
+      ncu: { occ: 33.33, sm: 55.85, mem: 37.16, l2: 99.12, dramB: 97.28, ipc: 1.94, barr: 32.66, lsb: 13.66 },
+      shortEn: "107.2 MiB < 128 MiB L2 · 99.12% hit · +73.8% vs lockstep",
+      shortPl: "107,2 MiB < 128 MiB L2 · 99,12% trafień · +73,8% vs lockstep",
+      detailEn: "<strong>Strictly L2-Resident Sweet Spot (<code>P4-12</code>):</strong> Keeps 1.155M walkers in <strong>107.2 MiB</strong> strictly inside Blackwell's 128 MiB L2 (<strong>99.12% L2 hit rate</strong>), assigns one dedicated inversion warp to each of the 4 SMSPs (<code>K<sub>inv</sub> = 4</code>, 33.3% occupancy, <strong>0 load bank conflicts</strong>), and multiplies effective batch 4&times; to <code>M<sub>eff</sub> = 48</code> (+73.8% over lockstep L2 at identical occupancy!).",
+      detailPl: "<strong>Ściśle rezydentny w L2 (<code>P4-12</code>):</strong> Mieści 1,155 mln spacerowiczów w <strong>107,2 MiB</strong> wewnątrz 128 MiB L2 (<strong>99,12% trafień L2</strong>), przydziela po 1 dedykowanym warpie inwersji na każdy z 4 SMSP (<code>K<sub>inv</sub> = 4</code>, 0 konfliktów odczytu) i 4-krotnie powiększa wsad do <code>M<sub>eff</sub> = 48</code> (+73,8% względem lockstep L2!)."
+    },
+    {
+      id: "P4-16", name: "P4-16 · Peak Bare", badge: "5.523 Gstep/s", badgeCls: "badge-cyan",
+      engine: "Mont 2⁹⁶", wsMiB: 143.9, regs: 112, smem: "28 KiB", mEff: 64, powerW: 275.1, eff: 20.07, clk: 1580,
+      ncu: { occ: 33.33, sm: 55.44, mem: 51.09, l2: 86.82, dramB: 136.88, ipc: 1.90, barr: 28.30, lsb: 16.76 },
+      shortEn: "Near-L2 (143.9 MiB) · M_eff = 64 · 20.07 Mstep/s/W",
+      shortPl: "Blisko L2 (143,9 MiB) · M_eff = 64 · 20,07 Mstep/s/W",
+      detailEn: "<strong>Peak Bare Rate — Near-L2 Trade-Off (<code>P4-16</code>):</strong> Stepping from <code>M = 12</code> to <code>M = 16</code> grows working set to <strong>143.9 MiB</strong> (~12% above 128 MiB L2), trading a controlled drop in L2 hit rate (99.1% &rarr; 86.8%) to enlarge <code>M<sub>eff</sub> = 64</code>, cut barrier stalls to 28.3%, and lift net throughput to <strong>5.523 Gstep/s</strong> (20.07 Mstep/s/W, 49.8 nJ/step; 5.581 Gstep/s 2 s peak).",
+      detailPl: "<strong>Najwyższa prędkość bazowa (<code>P4-16</code>):</strong> Zwiększenie <code>M = 12 &rarr; 16</code> podnosi zestaw do <strong>143,9 MiB</strong> (~12% ponad L2), świadomie wymieniając spadek trafień L2 (99,1% &rarr; 86,8%) na większy wsad <code>M<sub>eff</sub> = 64</code>, niższe bariery (28,3%) i rekordowe <strong>5,523 Gstep/s</strong> (20,07 Mstep/s/W, 49,8 nJ/krok)."
+    },
+    {
+      id: "P4-Prod", name: "P4-Prod · 300 s Burn-In", badge: "5.096 Gstep/s", badgeCls: "badge-cyan",
+      engine: "Mont 2⁹⁶ + DP", wsMiB: 143.9, regs: 112, smem: "28 KiB", mEff: 64, powerW: 300.0, eff: 16.99, clk: 1612,
+      ncu: { occ: 33.33, sm: 55.44, mem: 51.09, l2: 86.82, dramB: 136.88, ipc: 1.90, barr: 28.30, lsb: 16.76 },
+      shortEn: "Full 32 B DP writes + cycle confirm · 4.31× vs [BN26]",
+      shortPl: "Pełny zapis 32 B DP + potwierdzanie · 4,31× vs [BN26]",
+      detailEn: "<strong>Sustained 300 s Production Burn-In (<code>P4-Prod</code>):</strong> Full production kernel with 32 B global DP ring-buffer writes and interleaved Brent cycle confirmation at thermal equilibrium (300.0 W cap, 85.9 &deg;C, 0 ECC DBEs, 22,672 DPs, 1,024/1,024 structural checks). Sustains <strong>5.096 Gstep/s</strong> (16.99 Mstep/s/W, +4.74% vs. warm bare 5.349 Gstep/s): <strong>4.31&times;</strong> faster and more energy-efficient than public <code>aburan28/rho-blackwell</code> on the identical GPU!",
+      detailPl: "<strong>Ciągły 300 s test produkcyjny (<code>P4-Prod</code>):</strong> Pełny kernel z 32-bajtowym zapisem DP i potwierdzaniem cykli Brenta w równowadze termicznej (300,0 W, 85,9 &deg;C, 0 błędów ECC DBE, 22 672 DP). Utrzymuje <strong>5,096 Gstep/s</strong> (16,99 Mstep/s/W, narzut +4,74% vs. 5,349 goły): <strong>4,31&times;</strong> szybciej i efektywniej od publicznego <code>aburan28/rho-blackwell</code> na tym samym GPU!"
+    }
+  ];
+
+  function renderModule2() {
+    const isPl = STATE.lang === "pl";
+    const flow = document.getElementById("archStageFlow");
+    flow.innerHTML = ARCH_STAGES.map((a, i) => `
+      <div class="pipe-stage ${STATE.archIdx === i ? "active" : ""}" data-ai="${i}">
+        <div>
+          <div class="pipe-title">${a.name}</div>
+          <div class="pipe-body">${isPl ? a.shortPl : a.shortEn}</div>
+        </div>
+        <div style="margin-top:8px;display:flex;justify-content:space-between;align-items:center;gap:4px;">
+          <span class="badge ${a.badgeCls}">${a.badge}</span>
+          <span class="mono" style="font-size:0.69rem;color:var(--text-dim);">${a.regs}r · ${a.smem}</span>
+        </div>
+      </div>
+    `).join("");
+    flow.querySelectorAll(".pipe-stage").forEach(el => {
+      el.onclick = () => { STATE.archIdx = Number(el.dataset.ai); renderModule2(); };
+    });
+
+    const cur = ARCH_STAGES[STATE.archIdx];
+    document.getElementById("archDetailCard").innerHTML = `
+      <h3 style="margin:0 0 8px;">${cur.name} <span class="badge ${cur.badgeCls}" style="margin-left:6px;">${cur.badge}</span></h3>
+      <div style="font-size:0.86rem;color:var(--text-muted);margin-bottom:10px;">${isPl ? cur.detailPl : cur.detailEn}</div>
+      <div class="eq-box">
+        Engine: <strong>${cur.engine}</strong> &nbsp;|&nbsp; M<sub>eff</sub> = <strong>${cur.mEff}</strong> &nbsp;|&nbsp; Regs: <strong>${cur.regs}</strong> (0 B local)<br>
+        Power: <strong>${cur.powerW.toFixed(1)} W</strong> &nbsp;|&nbsp; SM Clock: <strong>${cur.clk} MHz</strong> &nbsp;|&nbsp; Eff: <strong style="color:var(--cyan)">${cur.eff.toFixed(2)} Mstep/s/W</strong>
+      </div>
+    `;
+
+    const n = cur.ncu;
+    const bars = [
+      { lbl: "SM Compute Throughput", val: n.sm, col: "var(--emerald)", txt: `${n.sm.toFixed(2)}%` },
+      { lbl: "Memory Pipe Utilization", val: n.mem, col: n.mem > 80 ? "var(--rose)" : "var(--sky)", txt: `${n.mem.toFixed(2)}%` },
+      { lbl: "L2 Sector Hit Rate", val: n.l2, col: n.l2 > 85 ? "var(--cyan)" : "var(--amber)", txt: `${n.l2.toFixed(2)}%` },
+      { lbl: "Achieved Occupancy", val: n.occ, col: n.occ < 15 ? "var(--orange)" : "var(--violet)", txt: `${n.occ.toFixed(2)}% (IPC ${n.ipc.toFixed(2)})` },
+      { lbl: "Barrier Stall (__syncthreads)", val: n.barr, col: n.barr > 60 ? "var(--rose)" : "var(--amber)", txt: `${n.barr.toFixed(2)}%` },
+      { lbl: "Long Scoreboard Stall (DRAM)", val: n.lsb, col: "var(--sky)", txt: `${n.lsb.toFixed(2)}% (${n.dramB.toFixed(1)} B/step)` }
+    ];
+    document.getElementById("ncuMetricsBars").innerHTML = bars.map(b => `
+      <div class="log-bar-row" style="grid-template-columns:185px 1fr 130px;margin-bottom:7px;">
+        <div class="log-bar-label" style="font-size:0.78rem;">${b.lbl}</div>
+        <div class="bar-track"><div class="bar-fill" style="width:${Math.min(100, b.val).toFixed(1)}%;background:${b.col};"></div></div>
+        <div class="log-bar-val" style="font-size:0.75rem;">${b.txt}</div>
+      </div>
+    `).join("");
+
+    const ratioL2 = cur.wsMiB / 128.0;
+    const l2Tag = cur.wsMiB <= 128 ? `<span class="badge badge-emerald">${isPl ? "MIEŚCI SIĘ W 128 MiB L2" : "FITS INSIDE 128 MiB L2"}</span>`
+      : cur.wsMiB < 160 ? `<span class="badge badge-amber">${isPl ? "BLISKO L2 (+12% ponad 128 MiB)" : "NEAR-L2 (+12% over 128 MiB)"}</span>`
+      : `<span class="badge badge-rose">${isPl ? "PRZEPEŁNIA L2 (9,2×)" : "OVERFLOWS L2 (9.2×)"}</span>`;
+    document.getElementById("l2ResidencyBox").innerHTML = `
+      Working set: <strong>${cur.wsMiB.toFixed(1)} MiB</strong> / 128 MiB L2 (<strong>${ratioL2.toFixed(2)}&times;</strong>) &nbsp; ${l2Tag}
+    `;
+
+    // 4-SMSP Shared Memory Strip
+    const smspColors = ["var(--cyan)", "var(--violet)", "var(--emerald)", "var(--amber)"];
+    document.getElementById("smemBarWrap").innerHTML = [0,1,2,3].map(w => `
+      <div class="bit-lane" style="width:25%;background:color-mix(in srgb,${smspColors[w]} 18%,transparent);border:1px solid ${smspColors[w]};color:${smspColors[w]};">
+        <span>SMSP ${w} · Inv Warp w=${w}</span>
+        <span style="font-size:0.58rem;opacity:0.9;">4 member warps (j=0..3) · 7.0 KiB</span>
+      </div>
+    `).join("");
+    document.getElementById("smemFormulaBox").innerHTML = isPl
+      ? `Indeksowanie pasmowe bez konfliktów banków: <code>slot(w, j, &ell;) = 32(4w + j) + &ell;</code> dla <code>w &in; {0..3}</code> (warp inwersji), <code>j &in; {0..3}</code> (offset grupy), <code>&ell; &in; {0..31}</code> (tor warpa). Bufor <code>sP[512][8] + sPrefG[128][8] + sScratch[256][8] = 28 672 B = 28,0 KiB</code> &rarr; <strong>M<sub>eff</sub> = 4M</strong> (48 dla M=12, 64 dla M=16) przy 0 konfliktach odczytu!`
+      : `Bank-conflict-free lane-striped layout: <code>slot(w, j, &ell;) = 32(4w + j) + &ell;</code> for inversion warp <code>w &in; {0..3}</code>, member offset <code>j &in; {0..3}</code>, lane <code>&ell; &in; {0..31}</code>. Buffers <code>sP[512][8] + sPrefG[128][8] + sScratch[256][8] = 28,672 B = 28.0 KiB</code> &rarr; <strong>M<sub>eff</sub> = 4M</strong> (48 at M=12, 64 at M=16) with 0 load bank conflicts!`;
+
+    // Benchmark Tabs
+    const tabs = [
+      { id: "ablation", en: "GPU 8s Ablation & Field SASS", pl: "Ablacja 8 s GPU i SASS" },
+      { id: "burnin",   en: "300 s Burn-In & 1:1 [BN26] (4.31×)", pl: "Wygrzewanie 300 s i 1:1 [BN26] (4,31×)" },
+      { id: "laptop",   en: "Cross-GPU RTX 5090 Laptop (ρ = 0.972)", pl: "Replikacja RTX 5090 Laptop (ρ = 0,972)" },
+      { id: "cpu",      en: "Two-Host x86-64 BMI2+ADX CPU", pl: "Kontrola CPU x86-64 BMI2+ADX" }
+    ];
+    const tp = document.getElementById("benchTabPills");
+    tp.innerHTML = tabs.map(t => `<button type="button" class="pill ${STATE.benchTab === t.id ? "active" : ""}" data-bt="${t.id}">${isPl ? t.pl : t.en}</button>`).join("");
+    tp.querySelectorAll(".pill").forEach(b => {
+      b.onclick = () => { STATE.benchTab = b.dataset.bt; renderModule2(); };
+    });
+
+    if (STATE.benchTab === "ablation") {
+      const items = [
+        { lbl: "Buran–Nguyen [BN26] (600 W srv, W=32)", val: 1.632, col: "var(--text-dim)", txt: "1.632 Gstep/s (1.00×)" },
+        { lbl: "P3 · Coop-SMEM (K_inv=1, 74.8% barr)", val: 2.641, col: "var(--rose)", txt: "2.641 Gstep/s (1.62×)" },
+        { lbl: "P2 · Lockstep L2 (8.3% occ)", val: 4.291, col: "var(--orange)", txt: "4.291 Gstep/s (2.63×)" },
+        { lbl: "P0 · Solinas DRAM (1,172 MiB)", val: 4.734, col: "var(--sky)", txt: "4.734 Gstep/s (2.90×)" },
+        { lbl: "P4-Sol · Solinas Coop-L2 (M=12)", val: 4.755, col: "var(--violet)", txt: "4.755 Gstep/s (2.91×)" },
+        { lbl: "P1 · Mont DRAM (93.5% mem)", val: 4.956, col: "var(--amber)", txt: "4.956 Gstep/s (3.04×)" },
+        { lbl: "P4-12 · Mont Coop-L2 (strictly L2)", val: 5.365, col: "var(--emerald)", txt: "5.365 Gstep/s (3.29×)" },
+        { lbl: "P4-16 · Mont Coop near-L2 (M_eff=64)", val: 5.523, col: "var(--cyan)", txt: "5.523 Gstep/s (3.38×)" }
+      ];
+      document.getElementById("benchBarsCard").innerHTML = items.map(r => `
+        <div class="log-bar-row">
+          <div class="log-bar-label">${r.lbl}</div>
+          <div class="bar-track"><div class="bar-fill" style="width:${(r.val / 5.8 * 100).toFixed(1)}%;background:${r.col};"></div></div>
+          <div class="log-bar-val">${r.txt}</div>
+        </div>
+      `).join("");
+      document.getElementById("benchDataTable").innerHTML = `
+        <thead><tr><th>Field Op (sm_120)</th><th>Mont Rate</th><th>Solinas Rate</th><th>Speedup</th><th>SASS (Mont / Sol)</th><th>IADD (Mont / Sol)</th><th>IMAD (Mont / Sol)</th></tr></thead>
+        <tbody>
+          <tr><td><code>mul</code> (64-prod)</td><td class="mono">76.025 Gmul/s</td><td class="mono">70.409 Gmul/s</td><td class="mono"><strong>1.080&times;</strong></td><td class="mono">784 / 808</td><td class="mono">348 / 426 (&minus;18.3%)</td><td class="mono">254 / 256</td></tr>
+          <tr><td><code>sqr</code> (36-prod)</td><td class="mono">124.098 Gsqr/s</td><td class="mono">105.144 Gsqr/s</td><td class="mono"><strong>1.180&times;</strong></td><td class="mono">488 / 552</td><td class="mono">232 / 310 (&minus;25.2%)</td><td class="mono">126 / 126</td></tr>
+          <tr class="row-highlight"><td><code>inv</code> (255S+12M)</td><td class="mono">0.468 Ginv/s</td><td class="mono">0.385 Ginv/s</td><td class="mono" style="color:var(--cyan)"><strong>1.216&times;</strong></td><td class="mono">6,200 / 7,232 (&minus;14.3%)</td><td class="mono">3,424 / 4,360 (&minus;21.5%)</td><td class="mono">2,258 / 2,270</td></tr>
+        </tbody>
+      `;
+    } else if (STATE.benchTab === "burnin") {
+      const items = [
+        { lbl: "Buran–Nguyen public (W=16, 1,760 B stack)", val: 1.183, col: "var(--rose)", txt: "1.183 Gstep/s · 3.94 M/s/W" },
+        { lbl: "Buran–Nguyen reported (600 W srv, W=32)", val: 1.632, col: "var(--text-dim)", txt: "1.632 Gstep/s (literature)" },
+        { lbl: "P4-Prod · 300 s Full DP + Confirm", val: 5.096, col: "var(--cyan)", txt: "5.096 Gstep/s · 4.31× same-GPU" },
+        { lbl: "P4-16 + Cycle Confirm (60 s warm)", val: 5.097, col: "var(--sky)", txt: "5.097 Gstep/s (+4.72% confirm)" },
+        { lbl: "P4-16 Bare Walk (60 s warm @ 300 W)", val: 5.349, col: "var(--emerald)", txt: "5.349 Gstep/s · 4.52× same-GPU" }
+      ];
+      document.getElementById("benchBarsCard").innerHTML = items.map(r => `
+        <div class="log-bar-row">
+          <div class="log-bar-label">${r.lbl}</div>
+          <div class="bar-track"><div class="bar-fill" style="width:${(r.val / 5.6 * 100).toFixed(1)}%;background:${r.col};"></div></div>
+          <div class="log-bar-val">${r.txt}</div>
+        </div>
+      `).join("") + `<div class="eq-box" style="margin-top:10px;">
+        <strong>Symmetric 3-Factor Speedup Decomposition vs. [BN26] W=32 (1.632 Gstep/s):</strong><br>
+        5M + 1S + (I &minus; 3M)/M<sub>eff</sub> &rarr; <strong>8.19 M-eq</strong> (<code>P4-16</code>, M<sub>eff</sub>=64) vs. <strong>15.25 M-eq</strong> (W=32) / <strong>24.50 M-eq</strong> (W=16)<br>
+        <strong style="color:var(--cyan)">1.86&times; (arithmetic) &times; 1.036&times; (mul rate) &times; 1.755&times; (SM/L2 efficiency: 59.5% vs. 33.9%) = 3.38&times;</strong>
+      </div>`;
+      document.getElementById("benchDataTable").innerHTML = `
+        <thead><tr><th>300 W Max-Q Configuration</th><th>Dur.</th><th>Regs / Stack</th><th>Rate (Gstep/s)</th><th>Power</th><th>Eff. (Mstep/s/W)</th><th>Temp</th><th>Overhead / Speedup</th></tr></thead>
+        <tbody>
+          <tr><td><code>P4-16</code> (bare walk)</td><td>60 s</td><td class="mono">112 / 0 B</td><td class="mono">5.349</td><td class="mono">300.0 W</td><td class="mono">17.83</td><td class="mono">86.0 &deg;C</td><td>ref. (bare)</td></tr>
+          <tr><td><code>P4-16</code> + cycle confirm</td><td>60 s</td><td class="mono">112 / 0 B</td><td class="mono">5.097</td><td class="mono">300.0 W</td><td class="mono">16.99</td><td class="mono">85.7 &deg;C</td><td>+4.72% confirm</td></tr>
+          <tr class="row-highlight"><td><code>P4-Prod</code> (32 B DP + confirm)</td><td>300 s</td><td class="mono">112 / 0 B</td><td class="mono" style="color:var(--cyan)">5.096</td><td class="mono">300.0 W</td><td class="mono">16.99</td><td class="mono">85.9 &deg;C</td><td>+4.74% (+0.02% DP)</td></tr>
+          <tr><td>Buran–Nguyen (public W=16)</td><td>85 s</td><td class="mono">118 / 1,760 B</td><td class="mono">1.183</td><td class="mono">299.9 W</td><td class="mono">3.94</td><td class="mono">85.4 &deg;C</td><td>1.00&times; (same-GPU)</td></tr>
+          <tr class="row-highlight"><td>Ratio (<code>P4-Prod</code> / public)</td><td>—</td><td class="mono">0 vs 1,760 B</td><td class="mono" style="color:var(--emerald)">4.31&times;</td><td class="mono">1.00&times;</td><td class="mono" style="color:var(--emerald)">4.31&times;</td><td>—</td><td>4.31&times; rate &amp; perf/W</td></tr>
+        </tbody>
+      `;
+    } else if (STATE.benchTab === "laptop") {
+      const items = [
+        { lbl: "P3 · Coop-SMEM collapse (82 SM)", val: 1.055, col: "var(--rose)", txt: "1.055 Gstep/s · 8.75 M/s/W" },
+        { lbl: "P2 · Lockstep L2 (8.3% occ)", val: 1.571, col: "var(--orange)", txt: "1.571 Gstep/s" },
+        { lbl: "P4-Sol · Solinas Coop-L2 control", val: 1.868, col: "var(--violet)", txt: "1.868 Gstep/s" },
+        { lbl: "P4-12 · Mont Coop-L2 (+8.8% vs Sol)", val: 2.033, col: "var(--emerald)", txt: "2.033 Gstep/s" },
+        { lbl: "P4-16 · #1 across all 34 variants", val: 2.103, col: "var(--cyan)", txt: "2.103 Gstep/s · 17.88 M/s/W" }
+      ];
+      document.getElementById("benchBarsCard").innerHTML = items.map(r => `
+        <div class="log-bar-row">
+          <div class="log-bar-label">${r.lbl}</div>
+          <div class="bar-track"><div class="bar-fill" style="width:${(r.val / 2.25 * 100).toFixed(1)}%;background:${r.col};"></div></div>
+          <div class="log-bar-val">${r.txt}</div>
+        </div>
+      `).join("");
+      document.getElementById("benchDataTable").innerHTML = `
+        <thead><tr><th>Cross-GPU Validation Suite (RTX 5090 Laptop, 82 SM, ~117 W, CUDA 13.1)</th><th>Result</th><th>Statistical Guarantee</th></tr></thead>
+        <tbody>
+          <tr class="row-highlight"><td>34-Variant Cross-SKU Ablation Replication</td><td class="mono">P4-16 = 2.103 Gstep/s (#1)</td><td>Spearman <strong>&rho; = 0.972</strong> (t = 23.4, df = 32); P4-12 beats P4-Sol by +8.8%</td></tr>
+          <tr><td>6-Round Counterbalanced Interleaved A/B/C ({ABC..CBA}, 15 s/stage)</td><td class="mono">DP-write median +0.33%</td><td>95% Student-t CI <strong>[&minus;1.42%, +3.32%]</strong> (consistent with zero); confirm +2.89%</td></tr>
+          <tr class="row-highlight"><td>Independent Full 32 B Cryptographic CPU DP Replay</td><td class="mono">64 / 64 exact memcmp</td><td>All 64 sampled DPs (of 380 emitted) verified on-curve &amp; bit-exact; 0-DP gate fails</td></tr>
+          <tr><td>5-Trial Live 64-Bit GPU Z/2 Kangaroo Batch</td><td class="mono">5 / 5 keys (24.94 s total)</td><td>c&#772; = <strong>1.249 &plusmn; 0.453</strong>, Student-t CI [0.687, 1.812]; direct [k]G == Q verified</td></tr>
+        </tbody>
+      `;
+    } else {
+      const items = [
+        { lbl: "Ryzen AI 9 HX 370 (24T) · Solinas ρ", val: 49.78, col: "var(--violet)", txt: "49.78 Mstep/s" },
+        { lbl: "Ryzen AI 9 HX 370 (24T) · Mont ρ", val: 64.10, col: "var(--sky)", txt: "64.10 Mstep/s (1.288×)" },
+        { lbl: "Threadripper 9960X (48T) · Solinas ρ", val: 190.42, col: "var(--amber)", txt: "190.42 Mstep/s" },
+        { lbl: "Threadripper 9960X (48T) · Mont ρ", val: 241.99, col: "var(--emerald)", txt: "241.99 Mstep/s (1.271×)" }
+      ];
+      document.getElementById("benchBarsCard").innerHTML = items.map(r => `
+        <div class="log-bar-row">
+          <div class="log-bar-label">${r.lbl}</div>
+          <div class="bar-track"><div class="bar-fill" style="width:${(r.val / 260 * 100).toFixed(1)}%;background:${r.col};"></div></div>
+          <div class="log-bar-val">${r.txt}</div>
+        </div>
+      `).join("");
+      document.getElementById("benchDataTable").innerHTML = `
+        <thead><tr><th>x86-64 BMI2+ADX Host</th><th>Threads</th><th>Mont mul</th><th>Mont inv</th><th>Mont / Sol (mul / inv)</th><th>Mont ρ (Mstep/s)</th><th>Solinas ρ</th><th>Mont/Sol Walk</th><th>P4-16 / CPU</th></tr></thead>
+        <tbody>
+          <tr><td>Ryzen AI 9 HX 370</td><td>1T</td><td class="mono">150.6 M/s</td><td class="mono">545.8 k/s</td><td class="mono">1.69&times; / 1.82&times;</td><td class="mono">9.596</td><td class="mono">7.078</td><td class="mono"><strong>1.356&times;</strong></td><td class="mono">575.5&times;</td></tr>
+          <tr><td>Ryzen AI 9 HX 370</td><td>24T</td><td class="mono">1,014.7 M/s</td><td class="mono">4,601.4 k/s</td><td class="mono">1.47&times; / 1.63&times;</td><td class="mono">64.097</td><td class="mono">49.783</td><td class="mono"><strong>1.288&times;</strong></td><td class="mono">86.2&times;</td></tr>
+          <tr><td>Threadripper 9960X</td><td>1T</td><td class="mono">168.0 M/s</td><td class="mono">612.3 k/s</td><td class="mono">1.61&times; / 1.66&times;</td><td class="mono">11.443</td><td class="mono">8.356</td><td class="mono"><strong>1.369&times;</strong></td><td class="mono">482.6&times;</td></tr>
+          <tr class="row-highlight"><td>Threadripper 9960X</td><td>48T</td><td class="mono">3,867.7 M/s</td><td class="mono">17,035.0 k/s</td><td class="mono">1.50&times; / 1.63&times;</td><td class="mono" style="color:var(--emerald)">241.991</td><td class="mono">190.423</td><td class="mono"><strong>1.271&times;</strong></td><td class="mono" style="color:var(--cyan)">22.8&times; (21.1&times; sust.)</td></tr>
+        </tbody>
+      `;
+    }
+  }
+
+  /* =========================================================================
+   * 5. MODULE 3: Z/2 SHORT-CYCLE LAW & LIVE TOY-CURVE SIMULATOR
+   * ========================================================================= */
+  const KSWEEP_DATA = [
+    { K: 1024,  tbl: "66 KiB",   stepsG: 25.13,  rate: 5.545, len2: 104, len3: 0, len4: 5844, gt4: 9,  cAll: 0.24852, zAll: -1.66, c4: 0.24380, z4: -1.92, ratio: "8.78×" },
+    { K: 4096,  tbl: "258 KiB",  stepsG: 50.27,  rate: 4.198, len2: 8,   len3: 0, len4: 752,  gt4: 1,  cAll: 0.25398, zAll: +0.01, c4: 0.25098, z4: +0.11, ratio: "9.04×" },
+    { K: 16384, tbl: "1.00 MiB", stepsG: 120.05, rate: 5.213, len2: 3,   len3: 0, len4: 123,  gt4: 0,  cAll: 0.28173, zAll: +1.17, c4: 0.27502, z4: +1.06, ratio: "9.90×" },
+    { K: 32768, tbl: "2.00 MiB", stepsG: 260.21, rate: 5.133, len2: 1,   len3: 0, len4: 67,   gt4: 0,  cAll: 0.28059, zAll: +0.82, c4: 0.27647, z4: +0.82, ratio: "9.95×" }
+  ];
+
+  function renderModule3() {
+    const isPl = STATE.lang === "pl";
+    document.getElementById("cycleMechanismGrid").innerHTML = `
+      <div class="cycle-node" style="border-color:var(--rose);">
+        <div class="badge badge-rose" style="margin-bottom:5px;">1. Primary 2-Cycle</div>
+        <div>R &harr; &minus;(R + T<sub>a</sub>)</div>
+        <div style="font-size:0.71rem;color:var(--text-muted);margin-top:4px;">${isPl ? "Gdy &sigma;=&minus;1 i h(x_c)=a · częstość 1/(2K)" : "When σ=−1 &amp; h(x_c)=a · rate 1/(2K)"}</div>
+      </div>
+      <div class="cycle-node" style="border-color:var(--emerald);">
+        <div class="badge badge-emerald" style="margin-bottom:5px;">2. Deferred Escape</div>
+        <div>esc &larr; 1 &rarr; R + E<sub>e</sub></div>
+        <div style="font-size:0.71rem;color:var(--text-muted);margin-top:4px;">${isPl ? "100% eliminacja · pauza &pi; = 1/(2K+1)" : "100% intercepted · π_pause = 1/(2K+1)"}</div>
+      </div>
+      <div class="cycle-node" style="border-color:var(--cyan);">
+        <div class="badge badge-cyan" style="margin-bottom:5px;">3. Zero 3-Cycles</div>
+        <div>&sigma;<sub>3</sub>&sigma;<sub>2</sub>&sigma;<sub>1</sub> &ne; &omega;</div>
+        <div style="font-size:0.71rem;color:var(--text-muted);margin-top:4px;">${isPl ? "Brak elementu rzędu 3 w Z/2 · 0 w 455,67 mld!" : "No order-3 aut. in Z/2 · 0 in 455.67B!"}</div>
+      </div>
+      <div class="cycle-node" style="border-color:var(--amber);">
+        <div class="badge badge-amber" style="margin-bottom:5px;">4. Alt. 4-Cycle (9&times; Z/6)</div>
+        <div>(a, b, a, b), a &ne; b</div>
+        <div style="font-size:0.71rem;color:var(--text-muted);margin-top:4px;">p<sub>4,alt</sub> = &pi;₀(1&minus;1/K)/(4K²) &nbsp;(${isPl ? "9&times; częściej niż Z/6" : "9× more than Z/6"})</div>
+      </div>
+    `;
+
+    const kp = document.getElementById("kSelectPills");
+    kp.innerHTML = [1024, 4096, 16384, 32768].map(k => `<button type="button" class="pill ${STATE.selK === k ? "active" : ""}" data-k="${k}">K = ${k.toLocaleString()}</button>`).join("");
+    kp.querySelectorAll(".pill").forEach(b => { b.onclick = () => { STATE.selK = Number(b.dataset.k); renderModule3(); }; });
+
+    const dp = document.getElementById("dSelectPills");
+    dp.innerHTML = [24, 26, 27, 28].map(d => `<button type="button" class="pill ${STATE.selD === d ? "active" : ""}" data-d="${d}">d = ${d} (2<sup>${d}</sup>)</button>`).join("");
+    dp.querySelectorAll(".pill").forEach(b => { b.onclick = () => { STATE.selD = Number(b.dataset.d); renderModule3(); }; });
+
+    const K = STATE.selK, d = STATE.selD, Nesc = 32;
+    const piPause = 1 / (2 * K + 1);
+    const pi0 = (2 * K) / (2 * K + 1);
+    const p4 = pi0 * (1 - 1 / K) / (4 * K * K);
+    const p2esc = pi0 / (8 * Nesc * K * K);
+    const p6 = pi0 / (2 * K * K * K);
+    const pTrap = p4 + p2esc + p6;
+    const trailLen = Math.pow(2, d);
+    const pAbort = 1 - Math.exp(-trailLen * pTrap);
+    const tblKB = (K + Nesc) * 64 / 1024;
+    const verdict = pAbort < 0.05
+      ? `<span class="badge badge-emerald">${isPl ? "ZALECANE (< 5% strat)" : "RECOMMENDED (< 5% abort)"}</span>`
+      : pAbort < 0.15
+        ? `<span class="badge badge-amber">${isPl ? "UMIARKOWANE" : "MODERATE"}</span>`
+        : `<span class="badge badge-rose">${isPl ? "ZA MAŁE K (DOMINUJĄ PUŁAPKI)" : "K TOO SMALL (TRAP-DOMINATED)"}</span>`;
+
+    document.getElementById("kdCalcOut").innerHTML = `
+      Table footprint: <strong>${tblKB >= 1024 ? (tblKB / 1024).toFixed(2) + " MiB" : tblKB.toFixed(0) + " KiB"}</strong> &nbsp;|&nbsp; &pi;<sub>pause</sub> = <strong>${(piPause * 100).toFixed(4)}%</strong><br>
+      p<sub>4,alt</sub>(K) = <strong>${p4.toExponential(3)}</strong> (9.00&times; Z/6) · p<sub>2,esc</sub> = ${p2esc.toExponential(2)} · p<sub>6</sub> = ${p6.toExponential(2)}<br>
+      Total p<sub>trap</sub>(K) = <strong>${pTrap.toExponential(4)}</strong> &rarr; Expected abort at d=${d}: <strong style="color:${pAbort < 0.05 ? "var(--emerald)" : pAbort < 0.15 ? "var(--amber)" : "var(--rose)"}">${(pAbort * 100).toFixed(2)}%</strong> &nbsp; ${verdict}
+    `;
+
+    document.getElementById("kSweepTable").innerHTML = `
+      <thead><tr>
+        <th>K</th><th>Table</th><th>Steps (G)</th><th>Rate (Gstep/s)</th><th>Len 2 (esc)</th><th>Len 3</th><th>Len 4</th><th>&gt; 4</th><th>c<sub>all</sub> (z)</th><th>c<sub>4</sub> (z)</th><th>vs. Z/6</th>
+      </tr></thead>
+      <tbody>
+        ${KSWEEP_DATA.map(r => `
+          <tr class="${r.K === STATE.selK ? "row-highlight" : ""}">
+            <td class="mono">${r.K.toLocaleString()}</td><td class="mono">${r.tbl}</td><td class="mono">${r.stepsG.toFixed(2)}</td>
+            <td class="mono">${r.rate.toFixed(3)}</td><td class="mono">${r.len2}</td><td class="mono" style="color:var(--emerald)">${r.len3}</td>
+            <td class="mono"><strong>${r.len4.toLocaleString()}</strong></td><td class="mono">${r.gt4}</td>
+            <td class="mono">${r.cAll.toFixed(5)} (${r.zAll >= 0 ? "+" : ""}${r.zAll.toFixed(2)})</td>
+            <td class="mono">${r.c4.toFixed(5)} (${r.z4 >= 0 ? "+" : ""}${r.z4.toFixed(2)})</td>
+            <td class="mono"><strong>${r.ratio}</strong></td>
+          </tr>
+        `).join("")}
+        <tr class="row-highlight">
+          <td colspan="2"><strong>Pooled / Total (4-df &chi;² = 5.49, p = 0.241)</strong></td><td class="mono">455.67</td><td>—</td>
+          <td class="mono">116 (exp 108.0)</td><td class="mono" style="color:var(--emerald)">0</td><td class="mono">6,786 (exp 6,914)</td><td class="mono">10</td>
+          <td class="mono">0.24993 (&minus;1.31)</td><td class="mono">0.24537 (&minus;1.54)</td><td class="mono" style="color:var(--cyan)">8.83&times; (th. 9.00&times;)</td>
+        </tr>
+      </tbody>
+    `;
+
+    document.getElementById("remarkShardBox").innerHTML = isPl
+      ? `<strong>Uwaga 1 (Równomierność shardów DP — Z/2 vs. Z/6):</strong> Ponieważ kanonikalizacja <code>Z/2</code> nie zmienia współrzędnej <code>x</code>, indeksowanie shardów górnym bajtem <code>x</code> jest w pełni równomierne (<code>256/256</code> aktywnych shardów, 0 bitów straty entropii). Natomiast w orbitach <code>Z/6</code> wybór <code>min(x, &beta;x, &beta;²x)</code> skupia wszystkie DP w <code>171/256</code> shardach z gęstością <code>f(u) = 3(1&minus;u)²</code> (pik <strong>2,99&times;</strong>, strata 0,760 bita) — co wymusza haszowanie klucza shardu.`
+      : `<strong>Remark 1 (DP-Collector Shard Uniformity — Z/2 vs. Z/6):</strong> Because <code>Z/2</code> canonicalization leaves <code>x</code> invariant, top-byte DP sharding is exactly uniform across all <code>256/256</code> shards (0 bits entropy loss). By contrast, <code>Z/6</code> minimum-<code>x</code> canonicalization concentrates all DPs into <code>171/256</code> shards with density <code>f(u) = 3(1&minus;u)²</code> (<strong>2.99&times;</strong> peak skew, 0.760 bits entropy loss), requiring hashed shard keys.`;
+  }
+
+  // Real 61-bit Mersenne-prime curve E/F_{2^61-1}: y^2 = x^3 - 3x + 7 (p ≡ 3 mod 4, zero birthday merging!)
+  const TOY_P = (1n << 61n) - 1n;
+  function toyMod(a) { const r = a % TOY_P; return r < 0n ? r + TOY_P : r; }
+  function toyInv(a) {
+    let t = 0n, newT = 1n, r = TOY_P, newR = toyMod(a);
+    while (newR !== 0n) {
+      const q = r / newR;
+      [t, newT] = [newT, t - q * newT];
+      [r, newR] = [newR, r - q * newR];
+    }
+    return t < 0n ? t + TOY_P : t;
+  }
+  function toyAdd(P, Q) {
+    if (!P) return Q;
+    if (!Q) return P;
+    const [x1, y1] = P, [x2, y2] = Q;
+    if (x1 === x2) {
+      if (toyMod(y1 + y2) === 0n) return null;
+      const lam = toyMod(toyMod(3n * x1 * x1 - 3n) * toyInv(2n * y1));
+      const x3 = toyMod(lam * lam - 2n * x1);
+      const y3 = toyMod(lam * (x1 - x3) - y1);
+      return [x3, y3];
+    }
+    const lam = toyMod(toyMod(y2 - y1) * toyInv(x2 - x1));
+    const x3 = toyMod(lam * lam - x1 - x2);
+    const y3 = toyMod(lam * (x1 - x3) - y1);
+    return [x3, y3];
+  }
+  function toyMul(k, P) {
+    let res = null, add = P, n = BigInt(k);
+    while (n > 0n) {
+      if (n & 1n) res = toyAdd(res, add);
+      add = toyAdd(add, add);
+      n >>= 1n;
+    }
+    return res;
+  }
+  function toyCanon(P) {
+    if (!P) return { pt: null, neg: false };
+    if ((P[1] & 1n) === 1n) return { pt: [P[0], TOY_P - P[1]], neg: true };
+    return { pt: P, neg: false };
+  }
+  function toyHash(xBig) {
+    let h = (Number(xBig & 0xffffffffn) ^ 0x9e3779b9) >>> 0;
+    h = Math.imul(h ^ (h >>> 16), 0x85ebca6b) >>> 0;
+    h = Math.imul(h ^ (h >>> 13), 0xc2b2ae35) >>> 0;
+    return (h ^ (h >>> 16)) >>> 0;
+  }
+
+  const TOY_G = (function () {
+    const exp = (TOY_P + 1n) >> 2n;
+    for (let x = 2n; x < 64n; x++) {
+      const rhs = toyMod(x * x * x - 3n * x + 7n);
+      const y = modPow(rhs, exp, TOY_P);
+      if (toyMod(y * y) === rhs) return toyCanon([x, y]).pt;
+    }
+    return [2n, 1n];
+  })();
+
+  const TOY_K = 16, TOY_NESC = 8;
+  const TOY_T = Array.from({ length: TOY_K }, (_, i) => toyCanon(toyMul(1000003n + BigInt(toyHash(BigInt(i + 11))) * 104729n, TOY_G)).pt);
+  const TOY_E = Array.from({ length: TOY_NESC }, (_, i) => toyCanon(toyMul(2000003n + BigInt(toyHash(BigInt(i + 97))) * 1299709n, TOY_G)).pt);
+
+  function runToyZ2Sim(useEscape) {
+    const t0 = performance.now();
+    const walks = 250, maxSteps = 200;
+    let totalSteps = 0, triggers = 0, c2 = 0, c2esc = 0, c3 = 0, c4 = 0, cGt4 = 0;
+
+    for (let w = 0; w < walks; w++) {
+      const seedK = BigInt(1 + Math.floor(Math.random() * 1e9)) * 1000003n + BigInt(w * 7919 + 17);
+      let R = toyCanon(toyMul(seedK, TOY_G)).pt;
+      let esc = 0;
+      const seen = new Map(), hist = [];
+      for (let s = 0; s < maxSteps; s++) {
+        if (!R) break;
+        const key = `${R[0]},${esc}`;
+        if (seen.has(key)) {
+          const i0 = seen.get(key), cycLen = s - i0;
+          if (cycLen === 2) c2++;
+          else if (cycLen === 3) c3++;
+          else if (cycLen === 4) {
+            const escs = hist.slice(i0).reduce((a, b) => a + b, 0);
+            if (escs === 0) c4++;
+            else if (escs === 2) c2esc++;
+            else cGt4++;
+          } else if (cycLen > 4) cGt4++;
+          break;
+        }
+        seen.set(key, s);
+        hist.push(esc);
+        totalSteps++;
+        const h = toyHash(R[0]);
+        const Q = esc ? TOY_E[(h >>> 16) % TOY_NESC] : TOY_T[h % TOY_K];
+        const raw = toyAdd(R, Q);
+        const can = toyCanon(raw);
+        if (!can.pt) break;
+        if (useEscape && esc === 0 && can.neg && (toyHash(can.pt[0]) % TOY_K) === (h % TOY_K)) {
+          triggers++;
+          esc = 1;
+        } else {
+          R = can.pt;
+          esc = 0;
+        }
+      }
+    }
+    const dt = (performance.now() - t0).toFixed(1);
+    const isPl = STATE.lang === "pl";
+    const pi0 = (2 * TOY_K) / (2 * TOY_K + 1);
+    const expTrig = totalSteps / (2 * TOY_K + 1);
+    const exp4 = totalSteps * pi0 * (1 - 1 / TOY_K) / (4 * TOY_K * TOY_K);
+    const expEsc2 = totalSteps * pi0 / (8 * TOY_NESC * TOY_K * TOY_K);
+    document.getElementById("simWalkOut").innerHTML = useEscape
+      ? `<span class="badge badge-emerald">DEFERRED ESCAPE ACTIVE (E/F<sub>2⁶¹−1</sub>)</span> <span style="color:var(--text-muted)">(${totalSteps.toLocaleString()} steps · ${dt} ms)</span><br>
+         2-cycle triggers intercepted: <strong style="color:var(--cyan)">${triggers}</strong> (Thm. exp ${expTrig.toFixed(1)}) · primary 2-cycles = <strong style="color:var(--emerald)">${c2}</strong><br>
+         Confirmed: <strong>len2 (esc) = ${c2esc}</strong> (exp ${expEsc2.toFixed(1)}) · <strong style="color:var(--emerald)">len3 = ${c3}</strong> · <strong>len4 = ${c4}</strong> (Thm. 1 exp ${exp4.toFixed(1)}) · &gt;4 = ${cGt4}`
+      : `<span class="badge badge-rose">NO ESCAPE · IMMEDIATE 2-CYCLE COLLAPSE</span> <span style="color:var(--text-muted)">(${totalSteps.toLocaleString()} steps · ${dt} ms)</span><br>
+         ${isPl ? "Spacery uwięzione w pierwotnych 2-cyklach:" : "Walks trapped in primary 2-cycles:"} <strong style="color:var(--rose)">${c2} / ${walks}</strong> (${(100 * c2 / walks).toFixed(1)}%!)<br>
+         len3 = <strong>${c3}</strong> · len4 = ${c4} · ${isPl ? "Średnia długość spaceru spada do ~2K = 32 kroków!" : "Mean walk length collapses to ~2K = 32 steps!"}`;
+  }
+
+  /* =========================================================================
+   * 6. MODULE 4: LIVE [k]G = Q VERIFIER & PARTIAL-KEY-EXPOSURE CALCULATOR
+   * ========================================================================= */
+  function runLiveKeyVerifier() {
+    const t0 = performance.now();
+    const isPl = STATE.lang === "pl";
+    let passed = 0;
+    const lines = ARCHIVED_64B_KEYS.map(item => {
+      const k = BigInt(item.kHex);
+      const qx = BigInt(item.qxHex);
+      const qy = BigInt(item.qyHex);
+      const onCurve = isOnP256(qx, qy);
+      const [rx, ry] = p256ScalarMul(k, GX, GY);
+      const ok = onCurve && rx === qx && ry === qy;
+      if (ok) passed++;
+      return `Trial ${item.trial}: k = <code>${item.kHex}</code> (${item.kind}) &rarr; [k]G == Q: <strong style="color:${ok ? "var(--emerald)" : "var(--rose)"}">${ok ? "EXACT 256-BIT MATCH" : "FAIL"}</strong> <span style="color:var(--text-muted)">(${item.gpuNote})</span>`;
+    });
+    const dt = (performance.now() - t0).toFixed(1);
+    document.getElementById("kgVerifyOut").innerHTML = `
+      <span class="badge ${passed === 5 ? "badge-emerald" : "badge-rose"}">${passed}/5 REAL 64-BIT NIST P-256 KEYS VERIFIED BIT-EXACT!</span>
+      <span style="color:var(--text-muted)"> (full 256-bit Jacobian [k]G in ${dt} ms)</span><br>
+      ${lines.join("<br>")}
+    `;
+  }
+
+  function formatDuration(sec) {
+    if (sec < 60) return `${sec.toFixed(2)} s`;
+    if (sec < 3600) return `${(sec / 60).toFixed(1)} min`;
+    if (sec < 86400) return `${(sec / 3600).toFixed(2)} h`;
+    if (sec < 86400 * 365.25) return `${(sec / 86400).toFixed(2)} d`;
+    const yr = sec / (86400 * 365.25);
+    return yr > 1e4 ? `${yr.toExponential(2)} yr` : `${yr.toFixed(2)} yr`;
+  }
+
+  function renderModule4() {
+    const isPl = STATE.lang === "pl";
+
+    document.getElementById("kangarooSummaryTable").innerHTML = `
+      <thead><tr><th>Interval &amp; GPU</th><th>Solved ([k]G = Q)</th><th>Mean Steps</th><th>c = steps/&radic;W (mean &plusmn; sd)</th><th>95% CI</th><th>p<sub>Lill.</sub></th><th>T–W / W–W</th><th>Mean Time</th></tr></thead>
+      <tbody>
+        <tr class="row-highlight"><td>56-bit (2<sup>56</sup>, Max-Q)</td><td><strong>50 / 50</strong></td><td class="mono">407.5 M</td><td class="mono"><strong>1.518 &plusmn; 0.858</strong></td><td class="mono">[1.287, 1.758]</td><td class="mono">0.845</td><td class="mono">44 / 6</td><td class="mono">0.433 s</td></tr>
+        <tr class="row-highlight"><td>64-bit (2<sup>64</sup>, Max-Q)</td><td><strong>1 / 1</strong></td><td class="mono">4.824 G</td><td class="mono"><strong>1.123</strong></td><td class="mono">—</td><td class="mono">—</td><td class="mono">1 / 0</td><td class="mono">1.409 s</td></tr>
+        <tr><td>64-bit (2<sup>64</sup>, RTX 5090 Lap.)</td><td><strong>5 / 5</strong></td><td class="mono">5.365 G</td><td class="mono"><strong>1.249 &plusmn; 0.453</strong></td><td class="mono">[0.687, 1.812]</td><td class="mono">0.104</td><td class="mono">4 / 1</td><td class="mono">4.988 s</td></tr>
+      </tbody>
+    `;
+
+    document.getElementById("rateSustBtn").classList.toggle("active", STATE.rateMode === "sust");
+    document.getElementById("ratePeakBtn").classList.toggle("active", STATE.rateMode === "peak");
+
+    const lp = document.getElementById("lBitsPills");
+    lp.innerHTML = [64, 80, 96, 104, 112, 120, 128, 136].map(l => `<button type="button" class="pill ${STATE.selL === l ? "active" : ""}" data-lb="${l}">${l} bits</button>`).join("");
+    lp.querySelectorAll(".pill").forEach(b => { b.onclick = () => { STATE.selL = Number(b.dataset.lb); renderModule4(); }; });
+
+    const gp = document.getElementById("gpuCountPills");
+    gp.innerHTML = [1, 2, 100, 1000].map(g => `<button type="button" class="pill ${STATE.selGpus === g ? "active" : ""}" data-gc="${g}">${g} GPU${g > 1 ? "s" : ""}</button>`).join("");
+    gp.querySelectorAll(".pill").forEach(b => { b.onclick = () => { STATE.selGpus = Number(b.dataset.gc); renderModule4(); }; });
+
+    const L = STATE.selL, gpus = STATE.selGpus;
+    const rate = (STATE.rateMode === "sust") ? 5.096e9 : 5.523e9;
+    const powerW = (STATE.rateMode === "sust") ? 300.0 : 275.1;
+    const sqrtW = Math.pow(2, L / 2);
+    const opsSota  = 1.15 * sqrtW;
+    const opsIdeal = 1.36 * sqrtW;
+    const opsEmp   = 1.518 * sqrtW;
+    const walkers  = gpus * 1540096;
+    // Match Table 10 DP-bitmask schedule (tail m*2^d <= ~5% of sqrt(W) when feasible)
+    const dOpt = Math.max(8, Math.min(28, Math.floor(Math.log2(Math.max(1, 0.05 * sqrtW / walkers)))));
+    const dpTail = walkers * Math.pow(2, dOpt);
+    const tSota  = (opsSota + dpTail) / (gpus * rate);
+    const tIdeal = (opsIdeal + dpTail) / (gpus * rate);
+    const tEmp   = (opsEmp + dpTail) / (gpus * rate);
+    const kwhSota  = (tSota / 3600) * (gpus * powerW) / 1000;
+    const kwhIdeal = (tIdeal / 3600) * (gpus * powerW) / 1000;
+    const riskBadge = tIdeal < 86400
+      ? `<span class="badge badge-rose">${isPl ? "TRIWIALNE (< 24 h)" : "TRIVIAL (< 24 h)"}</span>`
+      : tIdeal < 86400 * 14
+        ? `<span class="badge badge-amber">${isPl ? "PRAKTYCZNE (~TYDZIEŃ)" : "PRACTICAL (~1 WEEK)"}</span>`
+        : tIdeal < 86400 * 365.25 * 5
+          ? `<span class="badge badge-violet">${isPl ? "ZASIĘG INSTYTUCJONALNY" : "INSTITUTIONAL RANGE"}</span>`
+          : `<span class="badge badge-emerald">${isPl ? "POZA ZASIĘGIEM" : "OUT OF REACH"}</span>`;
+
+    document.getElementById("secCalcOut").innerHTML = `
+      Interval <strong>W = 2<sup>${L}</sup></strong> (&radic;W = 2<sup>${L / 2}</sup> = ${sqrtW.toExponential(3)}) on <strong>${gpus}&times; Blackwell Max-Q</strong> (${(gpus * rate / 1e9).toFixed(2)} Gstep/s) &nbsp; ${riskBadge}<br>
+      Expected steps (+ DP tail at d=${dOpt}, ${(100 * dpTail / sqrtW).toFixed(2)}%&radic;W): <strong>${opsSota.toExponential(3)}</strong> (c=1.15) &ndash; <strong>${opsIdeal.toExponential(3)}</strong> (c=1.36) / <strong>${opsEmp.toExponential(3)}</strong> (c=1.518)<br>
+      Wall-clock time (c&in;[1.15,1.36]): <strong style="color:var(--cyan)">${formatDuration(tSota)} &ndash; ${formatDuration(tIdeal)}</strong> (${formatDuration(tEmp)} at 56b mean) &nbsp;|&nbsp;
+      Board energy: <strong>${kwhSota >= 1000 ? kwhSota.toExponential(2) : kwhSota.toFixed(1)}&ndash;${kwhIdeal >= 1000 ? kwhIdeal.toExponential(2) : kwhIdeal.toFixed(1)} kWh</strong>
+    `;
+
+    document.getElementById("fullSecTable").innerHTML = `
+      <thead><tr><th>Full 256-Bit NIST P-256 Baseline (E[steps] = 3.016&times;10<sup>38</sup> = 2<sup>127.83</sup>)</th><th>1 GPU</th><th>10<sup>3</sup> GPUs</th><th>10<sup>9</sup> GPUs</th><th>Board Energy</th><th>Physical Scale</th></tr></thead>
+      <tbody>
+        <tr><td>Buran–Nguyen [BN26] (1.632 Gstep/s, 600 W TBP)</td><td class="mono">5.86&times;10<sup>21</sup> yr</td><td class="mono">5.86&times;10<sup>18</sup> yr</td><td class="mono">5.86&times;10<sup>12</sup> yr</td><td class="mono">1.11&times;10<sup>32</sup> J</td><td>80.5 h solar output</td></tr>
+        <tr class="row-highlight"><td>This work <code>P4-16</code> (5.523 Gstep/s, 275.1 W)</td><td class="mono">1.73&times;10<sup>21</sup> yr</td><td class="mono">1.73&times;10<sup>18</sup> yr</td><td class="mono">1.73&times;10<sup>12</sup> yr</td><td class="mono">1.50&times;10<sup>31</sup> J</td><td>10.9 h solar output</td></tr>
+        <tr class="row-highlight"><td>This work <code>P4-Prod</code> (5.096 Gstep/s, 300.0 W)</td><td class="mono">1.88&times;10<sup>21</sup> yr</td><td class="mono">1.88&times;10<sup>18</sup> yr</td><td class="mono">1.88&times;10<sup>12</sup> yr</td><td class="mono">1.78&times;10<sup>31</sup> J</td><td>12.9 h solar output</td></tr>
+      </tbody>
+    `;
+
+    document.getElementById("securityCallout").innerHTML = isPl
+      ? `<strong>Pełny 256-bitowy NIST P-256 pozostaje całkowicie bezpieczny klasycznie</strong> (1,73&times;10<sup>21</sup> GPU-lat; ~0,83–1,17 bita przewagi nad <code>secp256k1</code> dzięki brakowi orbit Z/6; w modelu kwantowym Shora obie krzywe wymagają ~2 330 kubitów logicznych). Natomiast dla częściowo ujawnionych kluczy <strong>104 nieznane bity</strong> mieszczą się w ~1 tygodniu na dwukartowej stacji roboczej, więc odporność przeciw klastrowi 100 GPU wymaga <strong>&gt; 128 bitów</strong> entropii. Pełna reprodukcja bez GPU (&lt; 5 s): <code>python3 scripts/hash_results.py --verify &amp;&amp; python3 scripts/verify_p256_algebra.py &amp;&amp; python3 scripts/verify_kangaroo_keys.py &amp;&amp; python3 scripts/verify_paper_tables.py</code>.`
+      : `<strong>Full 256-bit NIST P-256 remains completely unreachable classically</strong> (1.73&times;10<sup>21</sup> GPU-years; +0.83–1.17 bits classical margin over <code>secp256k1</code> due to absence of Z/6 orbits; under Shor's algorithm both require ~2,330 logical qubits). Under partial key leakage, however, <strong>104 unknown bits</strong> fall within ~1 week on a dual-GPU workstation, so resisting a 100-GPU cluster requires <strong>&gt; 128 bits</strong> of contiguous entropy. Zero-GPU independent verification (&lt; 5 s): <code>python3 scripts/hash_results.py --verify &amp;&amp; python3 scripts/verify_p256_algebra.py &amp;&amp; python3 scripts/verify_kangaroo_keys.py &amp;&amp; python3 scripts/verify_paper_tables.py</code>.`;
+  }
+
+  /* =========================================================================
+   * 7. LANGUAGE, THEME, AND EVENT WIRING
+   * ========================================================================= */
+  function updateKatBadge() {
+    const el = document.getElementById("katBadge");
+    if (!el) return;
+    if (katsOk) {
+      el.textContent = STATE.lang === "pl"
+        ? "✓ 256-bit Radix-2⁹⁶, 255S+12M & [k]G=Q KAT: PASS (Live JS)"
+        : "✓ 256-Bit Radix-2⁹⁶, 255S+12M & [k]G=Q KATs: PASS (Live JS)";
+    } else {
+      el.textContent = "✗ KAT MISMATCH";
+      el.style.color = "var(--rose)";
+      el.style.background = "var(--rose-bg)";
+    }
+  }
+
+  function applyI18n() {
+    const dict = I18N[STATE.lang];
+    document.documentElement.lang = STATE.lang;
+    document.querySelectorAll("[data-i18n]").forEach(el => {
+      const k = el.getAttribute("data-i18n");
+      if (dict[k] !== undefined) el.innerHTML = dict[k];
+    });
+    document.getElementById("langEnBtn").classList.toggle("active", STATE.lang === "en");
+    document.getElementById("langPlBtn").classList.toggle("active", STATE.lang === "pl");
+    updateKatBadge();
+    renderModule1();
+    renderModule2();
+    renderModule3();
+    renderModule4();
+  }
+
+  function applyTheme() {
+    document.documentElement.setAttribute("data-theme", STATE.theme);
+    document.getElementById("themeBtn").textContent = STATE.theme === "dark" ? "☀" : "☾";
+  }
+
+  document.getElementById("langEnBtn").onclick = () => { STATE.lang = "en"; applyI18n(); };
+  document.getElementById("langPlBtn").onclick = () => { STATE.lang = "pl"; applyI18n(); };
+  document.getElementById("themeBtn").onclick = () => { STATE.theme = STATE.theme === "dark" ? "light" : "dark"; applyTheme(); };
+
+  document.getElementById("m1PrevBtn").onclick = () => { STATE.m1Step = (STATE.m1Step + M1_STAGES.length - 1) % M1_STAGES.length; renderModule1(); };
+  document.getElementById("m1NextBtn").onclick = () => { STATE.m1Step = (STATE.m1Step + 1) % M1_STAGES.length; renderModule1(); };
+  document.getElementById("m1PlayBtn").onclick = () => {
+    const btn = document.getElementById("m1PlayBtn");
+    if (STATE.m1PlayTimer) {
+      clearInterval(STATE.m1PlayTimer);
+      STATE.m1PlayTimer = null;
+      btn.innerHTML = `&#9654; <span data-i18n="autoplay">${I18N[STATE.lang].autoplay}</span>`;
+    } else {
+      btn.innerHTML = `&#9632; <span data-i18n="stop">${I18N[STATE.lang].stop}</span>`;
+      STATE.m1PlayTimer = setInterval(() => {
+        STATE.m1Step = (STATE.m1Step + 1) % M1_STAGES.length;
+        renderModule1();
+      }, 2400);
+    }
+  };
+
+  document.getElementById("runMontRandBtn").onclick = () => runLiveMontTest("rand");
+  document.getElementById("runMontMaxBtn").onclick  = () => runLiveMontTest("max");
+  document.getElementById("runFermatBtn").onclick   = () => runLiveMontTest("inv");
+
+  document.getElementById("runSimNoEscBtn").onclick   = () => runToyZ2Sim(false);
+  document.getElementById("runSimWithEscBtn").onclick = () => runToyZ2Sim(true);
+
+  document.getElementById("verifyAllKeysBtn").onclick = () => runLiveKeyVerifier();
+  document.getElementById("rateSustBtn").onclick = () => { STATE.rateMode = "sust"; renderModule4(); };
+  document.getElementById("ratePeakBtn").onclick = () => { STATE.rateMode = "peak"; renderModule4(); };
+
+  // Initial render & automatic live verifications on load
+  applyTheme();
+  applyI18n();
+  runLiveMontTest("max");
+  runToyZ2Sim(true);
+  runLiveKeyVerifier();
+})();
+</script>
+</body>
+</html>
